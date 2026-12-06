@@ -383,7 +383,7 @@ export default function App() {
 
   const copyInstaCaption = () => {
     const context = activeTab === 'groceries' ? 'grocery trip' : `${cuisine} gathering`;
-    const text = `Just cut overbuying on my ${context} with FeastFlow Zero-Waste AI! Saved ${savings.savedLbs} lbs of food and ${savings.co2Lbs} lbs of CO2e—equivalent to ${savings.mealsFunded} meals for families in need. Join the movement @platesofpromisehosa #StopFoodWaste #ZeroWaste`;
+    const text = `Just cut overbuying on my ${context} with No Food In Bin - Zero-Waste AI! Saved ${savings.savedLbs} lbs of food and ${savings.co2Lbs} lbs of CO2e—equivalent to ${savings.mealsFunded} meals for families in need. Join the movement @platesofpromisehosa #StopFoodWaste #ZeroWaste`;
     navigator.clipboard.writeText(text);
     setCopiedCaption(true);
     setTimeout(() => setCopiedCaption(false), 2500);
