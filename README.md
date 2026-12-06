@@ -1,4 +1,4 @@
-# FeastFlow Zero-Waste AI (v1.1 — with Groceries Waste Reducer)
+# No Food In Bin Zero-Waste AI (v1.1 — with Groceries Waste Reducer)
 
 Full-stack React + Vite + Express + Gemini API application designed to stop grocery overbuying, eliminate party food waste, protect the ecosystem, and fund meals for those in need (`@platesofpromisehosa`).
 

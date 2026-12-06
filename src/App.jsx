@@ -432,7 +432,7 @@ export default function App() {
               <Leaf className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="font-display font-bold text-[19px] leading-none">FeastFlow</h1>
+              <h1 className="font-display font-bold text-[19px] leading-none">No Food In Bin</h1>
               <p className="hidden sm:block text-[11px] text-forest-200 mt-1">Zero-waste AI · feed families in need</p>
             </div>
           </div>
@@ -521,7 +521,7 @@ export default function App() {
             </div>
             <div>
               <div className="flex justify-between text-xs font-semibold text-forest-700 mb-1">
-                <span>With FeastFlow</span>
+                <span>With No Food In Bin</span>
                 <span className="tabular-nums">{savings.currentLbs} lbs</span>
               </div>
               <div className="h-2.5 rounded-full bg-forest-50">
