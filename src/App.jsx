@@ -1,9 +1,11 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   Leaf, Users, Sparkles, Sliders, ShieldAlert, CheckCircle2,
   Plus, Trash2, HeartHandshake, Play, ExternalLink, Copy, Check,
-  Info, X, Utensils, RefreshCw, Award, ShoppingCart, AlertTriangle, Refrigerator
+  Info, X, Utensils, RefreshCw, ShoppingCart, AlertTriangle, Refrigerator,
+  Droplets, Wind, Soup, ChefHat
 } from 'lucide-react';
+import { Stepper, SectionTitle, RiskBadge, Segmented, Sheet, Callout, verdictStyle } from './ui.jsx';
 
 const CUISINE_CHIPS = [
   'South Indian', 'Andhra', 'Kerala', 'North Indian', 'Hyderabadi',
@@ -143,6 +145,8 @@ export default function App() {
   // Impact & Modals
   const [showRiskModal, setShowRiskModal] = useState(false);
   const [copiedCaption, setCopiedCaption] = useState(false);
+  const [toast, setToast] = useState('');
+  const showToast = useCallback((msg) => { setToast(msg); setTimeout(() => setToast(''), 2400); }, []);
   const [pledgedStats, setPledgedStats] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('ff_impact_stats') || '{"foodLbs":0,"meals":0}');
@@ -374,6 +378,7 @@ export default function App() {
       foodLbs: Number((prev.foodLbs + savings.savedLbs).toFixed(1)),
       meals: prev.meals + savings.mealsFunded,
     }));
+    showToast(`Logged ${savings.savedLbs} lbs and ${savings.mealsFunded} meals to your impact`);
   };
 
   const copyInstaCaption = () => {
@@ -384,386 +389,380 @@ export default function App() {
     setTimeout(() => setCopiedCaption(false), 2500);
   };
 
-  const riskBadge = (risk) => {
-    const styles = {
-      High: 'bg-red-100 text-red-700 border-red-200',
-      Medium: 'bg-amber-100 text-amber-800 border-amber-200',
-      Low: 'bg-emerald-100 text-emerald-700 border-emerald-200',
-    };
-    return (
-      <button
-        onClick={() => setShowRiskModal(true)}
-        className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${styles[risk] || styles.Medium} hover:opacity-80`}
-      >
-        {risk} Risk
-      </button>
-    );
+  const openRisk = () => setShowRiskModal(true);
+  const closeRisk = useCallback(() => setShowRiskModal(false), []);
+
+  const TABS = [
+    { id: 'suggest', label: 'AI menu', icon: Sparkles },
+    { id: 'groceries', label: 'Groceries', icon: ShoppingCart },
+    { id: 'customizer', label: 'Party menu', icon: Sliders },
+    { id: 'impact', label: 'Impact', icon: HeartHandshake },
+  ];
+
+  const HERO = {
+    suggest: ['Let AI plan', 'the menu.', 'A zero-waste menu, calibrated to your guests and appetites.'],
+    groceries: ['Shop smart,', 'waste less.', 'Check your cart against your real week before you buy.'],
+    customizer: ['Right-size', 'your feast.', 'Drag the sliders and watch food, money and CO₂e savings update live.'],
+    impact: ['Every pound', 'counts.', 'See your impact and learn why wasted food matters.'],
+  }[activeTab];
+
+  const changeTab = (id) => {
+    setActiveTab(id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const verdictBadge = (verdict) => {
-    if (verdict?.includes('Skip')) return 'bg-red-100 text-red-800 border-red-200';
-    if (verdict?.includes('Cut')) return 'bg-amber-100 text-amber-900 border-amber-200';
-    if (verdict?.includes('Swap')) return 'bg-blue-100 text-blue-800 border-blue-200';
-    return 'bg-emerald-100 text-emerald-800 border-emerald-200';
-  };
+  const pantryParts = pantryItems.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const withPct = savings.baselineLbs > 0 ? Math.min(100, Math.round((savings.currentLbs / savings.baselineLbs) * 100)) : 100;
+  const isGroc = activeTab === 'groceries';
+
+  const RunButton = ({ onClick, disabled, busy, idle, busyLabel }) => (
+    <button onClick={onClick} disabled={disabled} className="btn-primary w-full min-h-[54px] text-base">
+      {busy ? <RefreshCw className="w-5 h-5 animate-spin" /> : <Sparkles className="w-5 h-5" />}
+      {busy ? busyLabel : idle}
+    </button>
+  );
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20">
-      {/* Header */}
-      <header className="bg-emerald-900 text-white sticky top-0 z-30 shadow-md">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Leaf className="w-6 h-6 text-emerald-300" />
-            <div>
-              <h1 className="font-bold text-lg leading-tight">FeastFlow Zero-Waste AI</h1>
-              <p className="text-xs text-emerald-200">Stop Overbuying • Protect Our Ecosystem • Feed Those in Need</p>
+    <div className="min-h-screen pb-32 md:pb-16">
+      {/* ───────── Header ───────── */}
+      <header className="sticky top-0 z-40 bg-forest-900 text-cream-50" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+        <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="grid place-items-center w-9 h-9 rounded-xl bg-saffron-500 text-forest-900">
+              <Leaf className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="font-display font-bold text-[19px] leading-none">FeastFlow</h1>
+              <p className="hidden sm:block text-[11px] text-forest-200 mt-1">Zero-waste AI · feed families in need</p>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 bg-white/10 rounded-full pl-2.5 pr-3 h-9 text-[13px] font-semibold" title="Your lifetime impact">
+              <Leaf className="w-3.5 h-3.5 text-saffron-200" />
+              <span className="tabular-nums">{pledgedStats.foodLbs} lbs</span>
+              <span className="text-forest-200 font-normal hidden xs:inline">rescued</span>
+            </div>
             <a
               href="https://instagram.com/platesofpromisehosa"
               target="_blank"
               rel="noreferrer"
-              className="bg-emerald-800 hover:bg-emerald-700 px-3 py-1.5 rounded-full flex items-center gap-1 font-medium"
+              className="hidden md:inline-flex items-center gap-1 bg-white/10 hover:bg-white/20 rounded-full px-3 h-9 text-[13px] font-medium"
             >
               @platesofpromisehosa <ExternalLink className="w-3 h-3" />
             </a>
-            <button
-              onClick={() => setShowRiskModal(true)}
-              className="bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full flex items-center gap-1"
-            >
-              <Info className="w-3.5 h-3.5" /> Risk Guide
+            <button onClick={openRisk} aria-label="Food waste risk guide" className="grid place-items-center w-9 h-9 rounded-full bg-white/10 hover:bg-white/20">
+              <Info className="w-[18px] h-[18px]" />
             </button>
           </div>
         </div>
+        {/* Desktop tabs */}
+        <nav className="hidden md:block border-t border-white/10">
+          <div className="max-w-4xl mx-auto px-4 flex gap-1 py-2">
+            {TABS.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                onClick={() => changeTab(id)}
+                className={`flex items-center gap-2 px-4 h-10 rounded-full text-sm font-semibold transition ${activeTab === id ? 'bg-cream-50 text-forest-900' : 'text-forest-100 hover:bg-white/10'}`}
+              >
+                <Icon className="w-4 h-4" /> {label}
+              </button>
+            ))}
+          </div>
+        </nav>
       </header>
 
-      {/* Mission Stats Bar */}
-      <div className="bg-emerald-800 text-emerald-50 border-b border-emerald-700">
-        <div className="max-w-5xl mx-auto px-4 py-2 flex flex-wrap justify-between text-xs gap-2">
-          <span>Your Lifetime Impact: <strong>{pledgedStats.foodLbs} lbs</strong> food rescued</span>
-          <span><strong>{pledgedStats.meals}</strong> meals pledged to those in need</span>
+      {/* ───────── Hero ───────── */}
+      <div className="bg-forest-900 text-cream-50 pb-20 md:pb-24 relative overflow-hidden">
+        <div className="absolute -right-10 -top-10 w-48 h-48 rounded-full bg-forest-700/50" aria-hidden />
+        <div className="absolute right-16 top-16 w-20 h-20 rounded-full bg-saffron-500/20" aria-hidden />
+        <div className="max-w-4xl mx-auto px-4 pt-5 relative">
+          <h2 key={activeTab} className="font-display font-bold text-[34px] sm:text-5xl leading-[1.05] animate-rise">
+            {HERO[0]} <span className="text-saffron-500">{HERO[1]}</span>
+          </h2>
+          <p className="mt-3 text-[15px] text-forest-100 max-w-md leading-relaxed">{HERO[2]}</p>
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="max-w-5xl mx-auto px-4 mt-4">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 bg-white p-1.5 rounded-xl shadow-sm border border-slate-200">
-          <button
-            onClick={() => setActiveTab('groceries')}
-            className={`py-2 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-1.5 ${activeTab === 'groceries' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
-          >
-            <ShoppingCart className="w-4 h-4" /> Groceries Reducer
-          </button>
-          <button
-            onClick={() => setActiveTab('customizer')}
-            className={`py-2 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-1.5 ${activeTab === 'customizer' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
-          >
-            <Sliders className="w-4 h-4" /> Party Menu & Sliders
-          </button>
-          <button
-            onClick={() => setActiveTab('suggest')}
-            className={`py-2 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-1.5 ${activeTab === 'suggest' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
-          >
-            <Sparkles className="w-4 h-4" /> AI Suggest Menu
-          </button>
-          <button
-            onClick={() => setActiveTab('impact')}
-            className={`py-2 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-1.5 ${activeTab === 'impact' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
-          >
-            <HeartHandshake className="w-4 h-4" /> Impact & Videos
-          </button>
-        </div>
-      </div>
-
-      <main className="max-w-5xl mx-auto px-4 mt-5 space-y-5">
+      <main className="max-w-4xl mx-auto px-4 -mt-14 md:-mt-16 space-y-4 relative">
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 shrink-0" /> {error}
+          <div role="alert" className="bg-tomato-50 border border-tomato-200 text-tomato-700 pl-4 pr-2 py-2.5 rounded-2xl text-sm flex items-center gap-2 animate-rise">
+            <ShieldAlert className="w-4 h-4 shrink-0" />
+            <span className="flex-1">{error}</span>
+            <button onClick={() => setError('')} aria-label="Dismiss" className="grid place-items-center w-9 h-9 rounded-full hover:bg-tomato-100">
+              <X className="w-4 h-4" />
+            </button>
           </div>
         )}
 
-        {/* WITH APP VS WITHOUT APP SAVINGS CARD */}
-        <section className="bg-white rounded-2xl shadow-sm border border-emerald-200 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        {/* ───────── Impact summary ───────── */}
+        <section className="card !p-5 border-forest-100">
+          <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="font-bold text-slate-900 flex items-center gap-2">
-                <Award className="w-5 h-5 text-emerald-600" />
-                {activeTab === 'groceries' ? 'Smart Grocery Cart vs. Overbuying Without App' : 'With FeastFlow AI vs. Without App'}
-              </h2>
-              <p className="text-xs text-slate-500">
-                {activeTab === 'groceries'
-                  ? 'Live comparison against typical uncalibrated grocery overbuying (~28% perishable surplus)'
-                  : 'Live comparison against typical uncalibrated party ordering (~32% over-prep)'}
+              <p className="text-[13px] font-semibold text-ink-500">
+                {isGroc ? 'Your cart vs. typical overbuying' : 'Your plan vs. typical over-prep'}
+              </p>
+              <p className="font-display font-bold text-forest-700 leading-none mt-1.5">
+                <span className="text-[44px]">{savings.savedLbs}</span>
+                <span className="text-lg ml-1.5">lbs saved</span>
               </p>
             </div>
-            <div className="flex gap-2">
-              <button onClick={pledgeSavings} className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
-                Pledge & Log Impact
-              </button>
-              <button onClick={copyInstaCaption} className="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1">
-                {copiedCaption ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                {copiedCaption ? 'Copied!' : 'Tag @platesofpromisehosa'}
-              </button>
+            <span className="shrink-0 inline-flex items-center gap-1.5 bg-saffron-50 text-saffron-700 border border-saffron-100 rounded-full px-3 h-8 text-[13px] font-bold">
+              <Soup className="w-4 h-4" /> {savings.mealsFunded} meals
+            </span>
+          </div>
+
+          <div className="mt-4 space-y-2.5">
+            <div>
+              <div className="flex justify-between text-xs font-medium text-ink-500 mb-1">
+                <span>Without a plan</span>
+                <span className="tabular-nums">{savings.baselineLbs} lbs</span>
+              </div>
+              <div className="h-2.5 rounded-full bg-tomato-100"><div className="h-full rounded-full bg-tomato-500/70 w-full" /></div>
+            </div>
+            <div>
+              <div className="flex justify-between text-xs font-semibold text-forest-700 mb-1">
+                <span>With FeastFlow</span>
+                <span className="tabular-nums">{savings.currentLbs} lbs</span>
+              </div>
+              <div className="h-2.5 rounded-full bg-forest-50">
+                <div className="h-full rounded-full bg-forest-600 transition-all duration-500" style={{ width: `${withPct}%` }} />
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div className="bg-emerald-50 p-3 rounded-xl border border-emerald-100">
-              <div className="text-xs text-emerald-700 font-medium">Food Saved</div>
-              <div className="text-xl font-bold text-emerald-900">{savings.savedLbs} lbs</div>
-              <div className="text-[11px] text-slate-500">{savings.currentLbs} vs {savings.baselineLbs} lbs</div>
+          <div className="grid grid-cols-2 gap-2.5 mt-4">
+            <div className="tile flex items-center gap-2.5">
+              <Wind className="w-5 h-5 text-forest-600 shrink-0" />
+              <div className="leading-tight">
+                <div className="font-bold text-[15px] tabular-nums">{savings.co2Lbs} lbs</div>
+                <div className="text-[11px] text-ink-500">CO₂e avoided</div>
+              </div>
             </div>
-            <div className="bg-teal-50 p-3 rounded-xl border border-teal-100">
-              <div className="text-xs text-teal-700 font-medium">Ecosystem Saved</div>
-              <div className="text-xl font-bold text-teal-900">{savings.co2Lbs} lbs CO₂e</div>
-              <div className="text-[11px] text-slate-500">{savings.waterGal.toLocaleString()} gal water</div>
+            <div className="tile flex items-center gap-2.5">
+              <Droplets className="w-5 h-5 text-sky-600 shrink-0" />
+              <div className="leading-tight">
+                <div className="font-bold text-[15px] tabular-nums">{savings.waterGal.toLocaleString()} gal</div>
+                <div className="text-[11px] text-ink-500">water saved</div>
+              </div>
             </div>
-            <div className="bg-amber-50 p-3 rounded-xl border border-amber-100">
-              <div className="text-xs text-amber-800 font-medium">Help the Poor</div>
-              <div className="text-xl font-bold text-amber-900">{savings.mealsFunded} Meals</div>
-              <div className="text-[11px] text-slate-500">Equivalent meals rescued</div>
-            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 mt-3">
+            <button onClick={pledgeSavings} className="btn-primary">
+              <HeartHandshake className="w-4 h-4" /> Pledge & log
+            </button>
+            <button onClick={copyInstaCaption} className="btn-soft">
+              {copiedCaption ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              {copiedCaption ? 'Copied!' : 'Share'}
+            </button>
           </div>
         </section>
 
-        {/* TAB 0: GROCERIES WASTE REDUCER */}
+        {/* ═════════ TAB: GROCERIES ═════════ */}
         {activeTab === 'groceries' && (
-          <div className="space-y-5">
-            {/* Household & Fridge Inventory Card */}
-            <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
-              <h2 className="font-bold text-slate-900 flex items-center gap-2">
-                <Refrigerator className="w-5 h-5 text-emerald-600" /> Step 1: Household Reality Check (Stop Overbuying)
-              </h2>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-center">
-                  <div className="text-xs text-slate-600 mb-1">Adults</div>
-                  <div className="flex items-center justify-center gap-2">
-                    <button onClick={() => setHousehold({ ...household, adults: Math.max(1, household.adults - 1) })} className="w-7 h-7 rounded-lg bg-white border font-bold">-</button>
-                    <span className="font-bold w-6">{household.adults}</span>
-                    <button onClick={() => setHousehold({ ...household, adults: household.adults + 1 })} className="w-7 h-7 rounded-lg bg-white border font-bold">+</button>
-                  </div>
+          <div className="space-y-4 animate-rise">
+            <section className="card space-y-5">
+              <SectionTitle icon={Refrigerator} step="1" title="Your household" hint="What does your week really look like?" />
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="tile flex flex-col items-center gap-2 py-3.5">
+                  <span className="text-[13px] font-semibold text-ink-700">Adults</span>
+                  <Stepper label="adults" value={household.adults} min={1} onChange={(v) => setHousehold({ ...household, adults: v })} />
                 </div>
-                <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-center">
-                  <div className="text-xs text-slate-600 mb-1">Kids</div>
-                  <div className="flex items-center justify-center gap-2">
-                    <button onClick={() => setHousehold({ ...household, kids: Math.max(0, household.kids - 1) })} className="w-7 h-7 rounded-lg bg-white border font-bold">-</button>
-                    <span className="font-bold w-6">{household.kids}</span>
-                    <button onClick={() => setHousehold({ ...household, kids: household.kids + 1 })} className="w-7 h-7 rounded-lg bg-white border font-bold">+</button>
-                  </div>
+                <div className="tile flex flex-col items-center gap-2 py-3.5">
+                  <span className="text-[13px] font-semibold text-ink-700">Kids</span>
+                  <Stepper label="kids" value={household.kids} min={0} onChange={(v) => setHousehold({ ...household, kids: v })} />
                 </div>
-                <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-center">
-                  <div className="text-xs text-slate-600 mb-1">Days Until Next Trip</div>
-                  <select value={tripDays} onChange={(e) => setTripDays(Number(e.target.value))} className="bg-white border rounded-lg px-2 py-1 text-sm font-bold">
-                    <option value={3}>3 Days</option>
-                    <option value={5}>5 Days</option>
-                    <option value={7}>7 Days</option>
-                    <option value={14}>14 Days</option>
+                <div className="tile flex flex-col items-center gap-2 py-3.5">
+                  <span className="text-[13px] font-semibold text-ink-700">Meals eating out</span>
+                  <Stepper label="meals eating out" value={mealsEatingOut} min={0} onChange={setMealsEatingOut} />
+                </div>
+                <div className="tile flex flex-col items-center gap-2 py-3.5">
+                  <span className="text-[13px] font-semibold text-ink-700">Until next trip</span>
+                  <select
+                    value={tripDays}
+                    onChange={(e) => setTripDays(Number(e.target.value))}
+                    className="field-select !min-h-[44px] !w-auto font-bold text-center !pl-4"
+                    aria-label="Days until next grocery trip"
+                  >
+                    {[3, 5, 7, 14].map((d) => <option key={d} value={d}>{d} days</option>)}
                   </select>
-                </div>
-                <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-center">
-                  <div className="text-xs text-slate-600 mb-1">Meals Eating Out</div>
-                  <div className="flex items-center justify-center gap-2">
-                    <button onClick={() => setMealsEatingOut(Math.max(0, mealsEatingOut - 1))} className="w-7 h-7 rounded-lg bg-white border font-bold">-</button>
-                    <span className="font-bold w-6">{mealsEatingOut}</span>
-                    <button onClick={() => setMealsEatingOut(mealsEatingOut + 1)} className="w-7 h-7 rounded-lg bg-white border font-bold">+</button>
-                  </div>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Already in Fridge / Pantry (AI will trim duplicates & suggest use-first meals)</label>
+                <label className="label" htmlFor="pantry">Already in your fridge or pantry</label>
                 <input
+                  id="pantry"
                   type="text"
                   value={pantryItems}
                   onChange={(e) => setPantryItems(e.target.value)}
-                  placeholder="e.g., Half gallon milk, spinach, onions, leftover rice..."
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                  placeholder="e.g. half gallon milk, spinach, onions…"
+                  className="field"
                 />
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  {PANTRY_QUICK_CHIPS.map((chip) => (
-                    <button
-                      key={chip}
-                      onClick={() => appendPantryChip(chip)}
-                      className="text-xs bg-slate-100 hover:bg-emerald-100 text-slate-700 px-2.5 py-1 rounded-full"
-                    >
-                      + {chip}
-                    </button>
-                  ))}
+                <p className="text-xs text-ink-500 mt-1.5">AI trims duplicates and suggests use-first meals.</p>
+                <div className="scroll-x mt-2.5">
+                  {PANTRY_QUICK_CHIPS.map((chip) => {
+                    const on = pantryParts.includes(chip.toLowerCase());
+                    return (
+                      <button key={chip} onClick={() => appendPantryChip(chip)} className={`chip snap-start ${on ? 'chip-on' : 'chip-off'}`}>
+                        {on ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />} {chip}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </section>
 
-            {/* Planned Grocery Cart Card */}
-            <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-bold text-slate-900 flex items-center gap-2">
-                  <ShoppingCart className="w-5 h-5 text-emerald-600" /> Step 2: Your Planned Grocery Cart (Check Before Buying)
-                </h2>
-                <button
-                  onClick={() => {
-                    setGroceryCart(SAMPLE_GROCERY_CART);
-                    setInitialGroceryBaselineLbs(SAMPLE_GROCERY_CART.reduce((sum, i) => sum + (i.unit === 'lbs' ? i.quantity : i.quantity * 0.8), 0));
-                    setGroceryAudit(null);
-                  }}
-                  className="text-xs bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg"
-                >
-                  Reset Sample Cart
-                </button>
-              </div>
+            <section className="card space-y-4">
+              <SectionTitle
+                icon={ShoppingCart}
+                step="2"
+                title="Your planned cart"
+                hint="Tick items as you shop. Tap a risk tag for tips."
+                right={
+                  <button
+                    onClick={() => {
+                      setGroceryCart(SAMPLE_GROCERY_CART);
+                      setInitialGroceryBaselineLbs(SAMPLE_GROCERY_CART.reduce((sum, i) => sum + (i.unit === 'lbs' ? i.quantity : i.quantity * 0.8), 0));
+                      setGroceryAudit(null);
+                    }}
+                    className="btn-ghost btn-sm shrink-0"
+                  >
+                    Reset
+                  </button>
+                }
+              />
 
-              <div className="space-y-2.5">
+              {groceryCart.length === 0 && (
+                <div className="text-center text-sm text-ink-500 py-8 rounded-2xl bg-cream-100/70 border border-dashed border-ink-300">
+                  Your cart is empty. Add an item below.
+                </div>
+              )}
+
+              <ul className="space-y-2.5">
                 {groceryCart.map((item) => (
-                  <div key={item.id} className={`border rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 ${item.checked ? 'bg-emerald-50/50 border-emerald-200 opacity-75' : 'border-slate-200'}`}>
-                    <div className="flex items-center gap-2.5">
-                      <input
-                        type="checkbox"
-                        checked={item.checked}
-                        onChange={() =>
-                          setGroceryCart(groceryCart.map((x) => (x.id === item.id ? { ...x, checked: !x.checked } : x)))
-                        }
-                        className="w-4 h-4 accent-emerald-600"
-                      />
-                      <div>
-                        <div className={`font-semibold text-sm ${item.checked ? 'line-through text-slate-400' : ''}`}>{item.name}</div>
-                        <div className="text-xs text-slate-500">{item.category}</div>
+                  <li key={item.id} className={`rounded-2xl border p-3.5 transition ${item.checked ? 'bg-forest-50/60 border-forest-100' : 'bg-white border-ink-200'}`}>
+                    <div className="flex items-start gap-3">
+                      <button
+                        role="checkbox"
+                        aria-checked={item.checked}
+                        aria-label={`Mark ${item.name} as bought`}
+                        onClick={() => setGroceryCart(groceryCart.map((x) => (x.id === item.id ? { ...x, checked: !x.checked } : x)))}
+                        className={`shrink-0 grid place-items-center w-7 h-7 mt-0.5 rounded-full border-2 transition ${item.checked ? 'bg-forest-600 border-forest-600 text-white' : 'border-ink-300 bg-white'}`}
+                      >
+                        {item.checked && <Check className="w-4 h-4" strokeWidth={3} />}
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <div className={`font-semibold text-[15px] leading-snug ${item.checked ? 'line-through text-ink-400' : ''}`}>{item.name}</div>
+                        <div className="text-xs text-ink-500 mt-0.5">{item.category}</div>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-2.5">
-                      {riskBadge(item.wasteRisk)}
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          onClick={() =>
-                            setGroceryCart(groceryCart.map((x) => (x.id === item.id ? { ...x, quantity: Math.max(0.5, x.quantity - 0.5) } : x)))
-                          }
-                          className="w-6 h-6 rounded border bg-slate-50 font-bold text-xs"
-                        >-</button>
-                        <span className="text-sm font-bold w-20 text-center">{item.quantity} {item.unit}</span>
-                        <button
-                          onClick={() =>
-                            setGroceryCart(groceryCart.map((x) => (x.id === item.id ? { ...x, quantity: x.quantity + 0.5 } : x)))
-                          }
-                          className="w-6 h-6 rounded border bg-slate-50 font-bold text-xs"
-                        >+</button>
-                      </div>
-                      <button onClick={() => setGroceryCart(groceryCart.filter((x) => x.id !== item.id))} className="text-slate-400 hover:text-red-600">
-                        <Trash2 className="w-4 h-4" />
+                      <button
+                        onClick={() => setGroceryCart(groceryCart.filter((x) => x.id !== item.id))}
+                        aria-label={`Remove ${item.name}`}
+                        className="shrink-0 grid place-items-center w-9 h-9 -mr-1 -mt-1 rounded-full text-ink-400 hover:text-tomato-600 hover:bg-tomato-50"
+                      >
+                        <Trash2 className="w-[18px] h-[18px]" />
                       </button>
                     </div>
-                  </div>
+                    <div className="mt-3 flex items-center justify-between gap-2 pl-10">
+                      <RiskBadge risk={item.wasteRisk} onClick={openRisk} />
+                      <Stepper
+                        compact
+                        label={item.name}
+                        value={item.quantity}
+                        min={0.5}
+                        step={0.5}
+                        display={`${item.quantity} ${item.unit}`}
+                        onChange={(v) => setGroceryCart(groceryCart.map((x) => (x.id === item.id ? { ...x, quantity: v } : x)))}
+                      />
+                    </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
 
-              {/* Add Grocery Item */}
-              <div className="grid grid-cols-2 md:grid-cols-6 gap-2 pt-2 border-t border-slate-100">
+              <div className="rounded-2xl bg-cream-100/70 border border-dashed border-ink-300 p-3.5 space-y-2.5">
+                <div className="text-[13px] font-bold text-ink-700 flex items-center gap-1.5"><Plus className="w-4 h-4" /> Add an item</div>
                 <input
                   type="text"
-                  placeholder="Grocery item (e.g., Strawberries)"
+                  placeholder="e.g. Strawberries"
                   value={newGrocery.name}
                   onChange={(e) => setNewGrocery({ ...newGrocery, name: e.target.value })}
-                  className="col-span-2 border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm"
+                  onKeyDown={(e) => e.key === 'Enter' && addGroceryItem()}
+                  className="field"
+                  aria-label="Grocery item name"
                 />
-                <select
-                  value={newGrocery.category}
-                  onChange={(e) => setNewGrocery({ ...newGrocery, category: e.target.value })}
-                  className="border border-slate-300 rounded-lg px-2 py-1.5 text-sm"
-                >
-                  <option>Fresh Produce</option>
-                  <option>Dairy & Eggs</option>
-                  <option>Meat / Protein</option>
-                  <option>Bakery</option>
-                  <option>Pantry / Dry</option>
-                  <option>Frozen</option>
-                </select>
-                <input
-                  type="number"
-                  min="0.5"
-                  step="0.5"
-                  value={newGrocery.quantity}
-                  onChange={(e) => setNewGrocery({ ...newGrocery, quantity: Number(e.target.value) })}
-                  className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm"
-                  placeholder="Qty"
-                />
-                <input
-                  type="text"
-                  value={newGrocery.unit}
-                  onChange={(e) => setNewGrocery({ ...newGrocery, unit: e.target.value })}
-                  className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm"
-                  placeholder="Unit"
-                />
-                <button onClick={addGroceryItem} className="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg px-3 py-1.5">
-                  + Add Item
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <select value={newGrocery.category} onChange={(e) => setNewGrocery({ ...newGrocery, category: e.target.value })} className="field-select col-span-2 sm:col-span-2" aria-label="Category">
+                    <option>Fresh Produce</option><option>Dairy & Eggs</option><option>Meat / Protein</option>
+                    <option>Bakery</option><option>Pantry / Dry</option><option>Frozen</option>
+                  </select>
+                  <input
+                    type="number" inputMode="decimal" min="0.5" step="0.5"
+                    value={newGrocery.quantity}
+                    onChange={(e) => setNewGrocery({ ...newGrocery, quantity: Number(e.target.value) })}
+                    className="field" placeholder="Qty" aria-label="Quantity"
+                  />
+                  <input
+                    type="text" value={newGrocery.unit}
+                    onChange={(e) => setNewGrocery({ ...newGrocery, unit: e.target.value })}
+                    className="field" placeholder="Unit (lbs…)" aria-label="Unit"
+                  />
+                </div>
+                <button onClick={addGroceryItem} className="btn-ghost w-full !bg-ink-900 !text-cream-50 hover:!bg-ink-700">
+                  <Plus className="w-4 h-4" /> Add to cart
                 </button>
               </div>
 
-              <button
+              <RunButton
                 onClick={runGroceryAudit}
                 disabled={loading || groceryCart.length === 0}
-                className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 shadow-sm"
-              >
-                {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-                {loading ? 'Checking Cart for Overbuying Traps...' : 'Run AI Overbuying & Waste Audit'}
-              </button>
+                busy={loading}
+                idle="Run overbuying & waste audit"
+                busyLabel="Checking your cart…"
+              />
 
-              {/* GROCERY AUDIT RESULTS */}
               {groceryAudit && (
-                <div className="mt-4 border-t border-slate-200 pt-4 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-50 p-3.5 rounded-xl border border-emerald-200">
-                    <p className="text-sm text-emerald-950 flex-1">{groceryAudit.summary}</p>
-                    <button
-                      onClick={applyRightSizedGroceries}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg flex items-center gap-1.5 shrink-0"
-                    >
-                      <CheckCircle2 className="w-4 h-4" /> Apply AI Right-Sized Cart
-                    </button>
-                  </div>
+                <div className="pt-4 border-t border-ink-200 space-y-3.5 animate-rise">
+                  <Callout tone="forest" title="Audit summary" icon={Sparkles}>{groceryAudit.summary}</Callout>
+                  <button onClick={applyRightSizedGroceries} className="btn-accent w-full">
+                    <CheckCircle2 className="w-5 h-5" /> Apply right-sized cart
+                  </button>
 
                   {groceryAudit.bulkTrapAlerts?.length > 0 && (
-                    <div className="bg-red-50 border border-red-200 p-3.5 rounded-xl space-y-1">
-                      <div className="text-xs font-bold text-red-800 flex items-center gap-1.5">
-                        <AlertTriangle className="w-4 h-4" /> Perishable & Bulk-Buy Trap Alerts
-                      </div>
-                      {groceryAudit.bulkTrapAlerts.map((alert, i) => (
-                        <div key={i} className="text-xs text-red-900">• {alert}</div>
-                      ))}
-                    </div>
+                    <Callout tone="tomato" title="Perishable & bulk-buy traps" icon={AlertTriangle}>
+                      <ul className="space-y-1">{groceryAudit.bulkTrapAlerts.map((a, i) => <li key={i}>• {a}</li>)}</ul>
+                    </Callout>
                   )}
 
-                  <div className="space-y-2">
+                  <ul className="space-y-2.5">
                     {groceryAudit.auditedGroceries?.map((g, i) => (
-                      <div key={i} className="border border-slate-200 rounded-xl p-3 space-y-1">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="font-semibold text-sm">
-                            {g.name} → <span className="text-emerald-700 font-bold">Buy {g.recommendedQty}</span>
+                      <li key={i} className="rounded-2xl border border-ink-200 p-3.5 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="font-semibold text-[15px] leading-snug">
+                            {g.name}
+                            <div className="text-forest-700 font-bold text-sm mt-0.5">Buy {g.recommendedQty}</div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${verdictBadge(g.verdict)}`}>
-                              {g.verdict}
-                            </span>
-                            <span className="text-xs text-slate-500">~{g.shelfLifeDays}d shelf life</span>
+                          <div className="flex flex-col items-end gap-1 shrink-0">
+                            <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${verdictStyle(g.verdict)}`}>{g.verdict}</span>
+                            <span className="text-[11px] text-ink-500">~{g.shelfLifeDays}d shelf life</span>
                           </div>
                         </div>
-                        <div className="text-xs text-slate-700">{g.reason}</div>
-                        <div className="text-xs text-emerald-800 bg-emerald-50/70 px-2.5 py-1 rounded-lg">
-                          <strong>Freshness Tip:</strong> {g.storageTip}
+                        <p className="text-[13.5px] text-ink-700 leading-relaxed">{g.reason}</p>
+                        <div className="text-[13px] text-forest-800 bg-forest-50 rounded-xl px-3 py-2">
+                          <strong>Freshness tip:</strong> {g.storageTip}
                         </div>
-                      </div>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
 
                   <div className="grid md:grid-cols-2 gap-3">
-                    <div className="bg-amber-50 border border-amber-200 p-3.5 rounded-xl space-y-1">
-                      <div className="text-xs font-bold text-amber-900">Eat-First Meals (Use Your Fridge First)</div>
-                      {groceryAudit.pantryFirstMeals?.map((m, i) => (
-                        <div key={i} className="text-xs text-amber-950">• {m}</div>
-                      ))}
-                    </div>
-                    <div className="bg-blue-50 border border-blue-200 p-3.5 rounded-xl space-y-1">
-                      <div className="text-xs font-bold text-blue-900">Anti-Impulse Rules for This Trip</div>
-                      {groceryAudit.smartShoppingRules?.map((r, i) => (
-                        <div key={i} className="text-xs text-blue-950">• {r}</div>
-                      ))}
-                    </div>
+                    <Callout tone="saffron" title="Eat these first" icon={ChefHat}>
+                      <ul className="space-y-1">{groceryAudit.pantryFirstMeals?.map((m, i) => <li key={i}>• {m}</li>)}</ul>
+                    </Callout>
+                    <Callout tone="sky" title="Anti-impulse rules" icon={ShieldAlert}>
+                      <ul className="space-y-1">{groceryAudit.smartShoppingRules?.map((r, i) => <li key={i}>• {r}</li>)}</ul>
+                    </Callout>
                   </div>
                 </div>
               )}
@@ -771,386 +770,284 @@ export default function App() {
           </div>
         )}
 
+        {/* ═════════ SHARED: EVENT + GUESTS ═════════ */}
         {(activeTab === 'customizer' || activeTab === 'suggest') && (
-          <>
-            {/* CUISINE & EVENT CONFIG */}
-            <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
-              <div className="grid md:grid-cols-2 gap-4">
+          <div className="space-y-4 animate-rise">
+            <section className="card space-y-4">
+              <SectionTitle icon={Utensils} step="1" title="The event" hint="What are you hosting, and what are you serving?" />
+              <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Event Mode</label>
-                  <select
-                    value={eventType}
-                    onChange={(e) => setEventType(e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
-                  >
-                    <option>Host a Party</option>
-                    <option>Potluck Planner</option>
-                    <option>Restaurant Order</option>
+                  <label className="label" htmlFor="event">Event mode</label>
+                  <select id="event" value={eventType} onChange={(e) => setEventType(e.target.value)} className="field-select">
+                    <option>Host a Party</option><option>Potluck Planner</option><option>Restaurant Order</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Food Style / Cuisine (Free Text)</label>
-                  <input
-                    type="text"
-                    value={cuisine}
-                    onChange={(e) => setCuisine(e.target.value)}
-                    placeholder="e.g., South Indian, Andhra, Kerala, BBQ..."
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
-                  />
+                  <label className="label" htmlFor="cuisine">Food style / cuisine</label>
+                  <input id="cuisine" type="text" value={cuisine} onChange={(e) => setCuisine(e.target.value)} placeholder="South Indian, BBQ, Thai…" className="field" />
                 </div>
               </div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="scroll-x sm:flex-wrap sm:overflow-visible">
                 {CUISINE_CHIPS.map((chip) => (
-                  <button
-                    key={chip}
-                    onClick={() => setCuisine(chip)}
-                    className={`text-xs px-2.5 py-1 rounded-full border ${cuisine === chip ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}`}
-                  >
-                    {chip}
-                  </button>
+                  <button key={chip} onClick={() => setCuisine(chip)} className={`chip snap-start ${cuisine === chip ? 'chip-on' : 'chip-off'}`}>{chip}</button>
                 ))}
               </div>
             </section>
 
-            {/* 2-PART GUEST CALIBRATION (GENERAL + PER-PERSON DIETARY) */}
-            <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-bold text-slate-900 flex items-center gap-2">
-                  <Users className="w-5 h-5 text-emerald-600" /> Guest & Per-Person Dietary Calibration
-                </h2>
-                <div className="flex flex-wrap gap-2 text-xs">
-                  <span className="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-semibold">
-                    Overall: {portionSummary.overallPE} PE ({portionSummary.totalHeadcount} guests)
-                  </span>
-                  <span className="bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full font-semibold">
-                    Desserts: {portionSummary.dessertPE} PE
-                  </span>
-                  <span className="bg-rose-100 text-rose-800 px-2.5 py-1 rounded-full font-semibold">
-                    Non-Veg: {portionSummary.nonVegPE} PE
-                  </span>
+            <section className="card space-y-5">
+              <SectionTitle icon={Users} step="2" title="Your guests" hint="General headcount plus guests you know well." />
+
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className="rounded-2xl bg-forest-50 border border-forest-100 p-3 text-center">
+                  <div className="text-[11px] font-semibold text-forest-700">Overall</div>
+                  <div className="font-display font-bold text-xl text-forest-900 tabular-nums">{portionSummary.overallPE}</div>
+                  <div className="text-[11px] text-ink-500">{portionSummary.totalHeadcount} guests</div>
+                </div>
+                <div className="rounded-2xl bg-saffron-50 border border-saffron-100 p-3 text-center">
+                  <div className="text-[11px] font-semibold text-saffron-700">Desserts</div>
+                  <div className="font-display font-bold text-xl text-saffron-700 tabular-nums">{portionSummary.dessertPE}</div>
+                  <div className="text-[11px] text-ink-500">PE</div>
+                </div>
+                <div className="rounded-2xl bg-tomato-50 border border-tomato-100 p-3 text-center">
+                  <div className="text-[11px] font-semibold text-tomato-700">Non-veg</div>
+                  <div className="font-display font-bold text-xl text-tomato-700 tabular-nums">{portionSummary.nonVegPE}</div>
+                  <div className="text-[11px] text-ink-500">PE</div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div className="rounded-2xl bg-cream-100/70 border border-ink-200/60 divide-y divide-ink-200/70">
                 {[
-                  { key: 'men', label: 'Adult Men (1.15x)' },
-                  { key: 'women', label: 'Adult Women (0.85x)' },
-                  { key: 'kids', label: 'Kids / Teens (0.55x)' },
-                ].map(({ key, label }) => (
-                  <div key={key} className="text-center">
-                    <div className="text-xs font-medium text-slate-600 mb-1">{label}</div>
-                    <div className="flex items-center justify-center gap-2">
-                      <button
-                        onClick={() => setGeneralGuests({ ...generalGuests, [key]: Math.max(0, generalGuests[key] - 1) })}
-                        className="w-7 h-7 rounded-lg bg-white border border-slate-300 font-bold"
-                      >-</button>
-                      <span className="font-bold text-sm w-6">{generalGuests[key]}</span>
-                      <button
-                        onClick={() => setGeneralGuests({ ...generalGuests, [key]: generalGuests[key] + 1 })}
-                        className="w-7 h-7 rounded-lg bg-white border border-slate-300 font-bold"
-                      >+</button>
+                  { key: 'men', label: 'Adult men', sub: '1.15× appetite' },
+                  { key: 'women', label: 'Adult women', sub: '0.85× appetite' },
+                  { key: 'kids', label: 'Kids & teens', sub: '0.55× appetite' },
+                ].map(({ key, label, sub }) => (
+                  <div key={key} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                    <div className="leading-tight">
+                      <div className="text-[15px] font-semibold">{label}</div>
+                      <div className="text-xs text-ink-500">{sub}</div>
                     </div>
+                    <Stepper label={label} value={generalGuests[key]} min={0} onChange={(v) => setGeneralGuests({ ...generalGuests, [key]: v })} />
                   </div>
                 ))}
               </div>
 
               <div className="space-y-3">
-                <div className="text-xs font-semibold text-slate-700">Known Guests (Exact Dietary & Appetite Profiles)</div>
-                <div className="grid md:grid-cols-2 gap-2">
+                <div className="text-[13px] font-bold text-ink-700">Known guests <span className="font-normal text-ink-500">· exact diet & appetite</span></div>
+                <ul className="grid md:grid-cols-2 gap-2.5">
                   {knownGuests.map((g) => (
-                    <div key={g.id} className="border border-slate-200 rounded-xl p-3 flex justify-between items-start bg-slate-50">
-                      <div>
-                        <div className="font-semibold text-sm">{g.name} <span className="text-xs font-normal text-slate-500">• {g.appetite}</span></div>
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {g.tags.map((t) => (
-                            <span key={t} className="text-[11px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">{t}</span>
-                          ))}
+                    <li key={g.id} className="rounded-2xl border border-ink-200 p-3.5 bg-white">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-[15px]">{g.name}</div>
+                          <div className="text-xs text-ink-500">{g.appetite}</div>
                         </div>
-                        {g.note && <div className="text-xs text-slate-500 mt-1">{g.note}</div>}
+                        <div className="flex items-center gap-1 -mr-1 -mt-1">
+                          <button onClick={() => saveToFrequent(g)} className="btn-soft btn-sm !min-h-[34px] !px-3">Save</button>
+                          <button onClick={() => setKnownGuests(knownGuests.filter((x) => x.id !== g.id))} aria-label={`Remove ${g.name}`} className="grid place-items-center w-9 h-9 rounded-full text-ink-400 hover:text-tomato-600 hover:bg-tomato-50">
+                            <Trash2 className="w-[18px] h-[18px]" />
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex gap-1">
-                        <button onClick={() => saveToFrequent(g)} title="Save to Frequent Guests" className="text-xs text-emerald-700 hover:underline px-1">Save</button>
-                        <button onClick={() => setKnownGuests(knownGuests.filter((x) => x.id !== g.id))} className="text-slate-400 hover:text-red-600">
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
+                      {g.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 mt-2">
+                          {g.tags.map((t) => <span key={t} className="text-[11.5px] font-medium bg-forest-50 text-forest-800 px-2.5 py-1 rounded-full">{t}</span>)}
+                        </div>
+                      )}
+                      {g.note && <div className="text-[13px] text-ink-500 mt-2 italic">“{g.note}”</div>}
+                    </li>
                   ))}
-                </div>
-
-                <div className="border border-dashed border-slate-300 rounded-xl p-3 space-y-2">
-                  <div className="grid md:grid-cols-3 gap-2">
-                    <input
-                      type="text"
-                      placeholder="Guest name (e.g., Aunt Meena)"
-                      value={newGuestName}
-                      onChange={(e) => setNewGuestName(e.target.value)}
-                      className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm"
-                    />
-                    <select
-                      value={newGuestAppetite}
-                      onChange={(e) => setNewGuestAppetite(e.target.value)}
-                      className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm"
-                    >
-                      {Object.keys(APPETITE_FACTORS).map((a) => <option key={a}>{a}</option>)}
-                    </select>
-                    <input
-                      type="text"
-                      placeholder="Note (e.g., eats half plate)"
-                      value={newGuestNote}
-                      onChange={(e) => setNewGuestNote(e.target.value)}
-                      className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm"
-                    />
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {DIETARY_TAGS.map((tag) => {
-                      const active = newGuestTags.includes(tag);
-                      return (
-                        <button
-                          key={tag}
-                          onClick={() => setNewGuestTags(active ? newGuestTags.filter((t) => t !== tag) : [...newGuestTags, tag])}
-                          className={`text-xs px-2 py-0.5 rounded-full border ${active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200'}`}
-                        >
-                          {tag}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <button onClick={addKnownGuest} className="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1">
-                    <Plus className="w-3.5 h-3.5" /> Add Known Guest
-                  </button>
-                </div>
+                </ul>
 
                 {frequentGuests.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    <span className="text-xs text-slate-500">Quick-add Frequent Guests:</span>
-                    {frequentGuests.map((fg) => (
-                      <button
-                        key={fg.id}
-                        onClick={() => setKnownGuests([...knownGuests, { ...fg, id: String(Date.now()) }])}
-                        className="text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full hover:bg-emerald-100"
-                      >
-                        + {fg.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </section>
-          </>
-        )}
-
-        {/* TAB 1: CUSTOMIZER */}
-        {activeTab === 'customizer' && (
-          <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-bold text-slate-900 flex items-center gap-2">
-                <Utensils className="w-5 h-5 text-emerald-600" /> My Menu & Live Quantity Sliders
-              </h2>
-              <div className="flex gap-2">
-                <button onClick={() => setMenuItems(SAMPLE_MENUS['South Indian'])} className="text-xs bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg">
-                  Load South Indian Sample
-                </button>
-                <button onClick={() => setMenuItems(SAMPLE_MENUS['American BBQ'])} className="text-xs bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg">
-                  Load BBQ Sample
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              {menuItems.map((item) => {
-                const relevantPE = item.category === 'Dessert / Sweet'
-                  ? portionSummary.dessertPE
-                  : item.category === 'Main (Non-Veg)'
-                  ? portionSummary.nonVegPE
-                  : portionSummary.overallPE;
-                const perPE = relevantPE > 0 ? (item.quantity / relevantPE).toFixed(2) : '0';
-                const estLbs = itemToLbs(item).toFixed(1);
-                const trayMode = isTrayUnit(item.unit);
-                const sliderMin = item.unit === 'pieces' ? 1 : 0.5;
-                const sliderStep = item.unit === 'pieces' ? 1 : 0.5;
-                const sliderMax = trayMode
-                  ? Math.max(10, item.quantity * 2)
-                  : item.unit === 'pieces'
-                  ? Math.max(60, item.quantity * 2)
-                  : Math.max(40, item.quantity * 2);
-
-                return (
-                  <div key={item.id} className="border border-slate-200 rounded-xl p-3.5 space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <span className="font-semibold text-sm">{item.name}</span>
-                        <span className="ml-2 text-xs text-slate-500">{item.category}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <select
-                          value={MENU_UNIT_OPTIONS.includes(item.unit) ? item.unit : 'lbs'}
-                          onChange={(e) => changeMenuItemUnit(item.id, e.target.value)}
-                          className="text-xs border border-slate-300 rounded-lg px-2 py-1 bg-white text-slate-700 font-medium"
-                          aria-label={`Unit for ${item.name}`}
-                        >
-                          {MENU_UNIT_OPTIONS.map((u) => (
-                            <option key={u} value={u}>{u}</option>
-                          ))}
-                        </select>
-                        {riskBadge(item.wasteRisk)}
-                        <button onClick={() => setMenuItems(menuItems.filter((x) => x.id !== item.id))} className="text-slate-400 hover:text-red-600">
-                          <Trash2 className="w-4 h-4" />
+                  <div>
+                    <div className="text-xs text-ink-500 mb-1.5">Quick-add frequent guests</div>
+                    <div className="scroll-x">
+                      {frequentGuests.map((fg) => (
+                        <button key={fg.id} onClick={() => setKnownGuests([...knownGuests, { ...fg, id: String(Date.now()) }])} className="chip chip-off snap-start">
+                          <Plus className="w-3.5 h-3.5" /> {fg.name}
                         </button>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="range"
-                        min={sliderMin}
-                        max={sliderMax}
-                        step={sliderStep}
-                        value={item.quantity}
-                        onChange={(e) =>
-                          setMenuItems(menuItems.map((x) => (x.id === item.id ? { ...x, quantity: Number(e.target.value) } : x)))
-                        }
-                        className="flex-1 accent-emerald-600"
-                      />
-                      <span className="text-sm font-bold w-32 text-right">{item.quantity} {item.unit}</span>
-                    </div>
-                    <div className="text-xs text-slate-500">
-                      Calibrated: <strong>{perPE} {item.unit}</strong> per applicable portion equivalent ({relevantPE} PE)
-                      {trayMode && <span> • ~{estLbs} lbs total</span>}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-6 gap-2 pt-2 border-t border-slate-100">
-              <input
-                type="text"
-                placeholder="Dish name"
-                value={newDish.name}
-                onChange={(e) => setNewDish({ ...newDish, name: e.target.value })}
-                className="col-span-2 border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm"
-              />
-              <select
-                value={newDish.category}
-                onChange={(e) => setNewDish({ ...newDish, category: e.target.value })}
-                className="border border-slate-300 rounded-lg px-2 py-1.5 text-sm"
-              >
-                <option>Main (Non-Veg)</option>
-                <option>Main (Veg)</option>
-                <option>Side / Rice / Bread</option>
-                <option>Appetizer</option>
-                <option>Dessert / Sweet</option>
-                <option>Drink</option>
-              </select>
-              <input
-                type="number"
-                min="0.5"
-                step="0.5"
-                value={newDish.quantity}
-                onChange={(e) => setNewDish({ ...newDish, quantity: Number(e.target.value) })}
-                className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm"
-                placeholder="Qty"
-              />
-              <select
-                value={newDish.unit}
-                onChange={(e) => setNewDish({ ...newDish, unit: e.target.value })}
-                className="border border-slate-300 rounded-lg px-2 py-1.5 text-sm bg-white"
-              >
-                {MENU_UNIT_OPTIONS.map((u) => (
-                  <option key={u} value={u}>{u}</option>
-                ))}
-              </select>
-              <button onClick={addDish} className="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg px-3 py-1.5">
-                + Add Dish
-              </button>
-            </div>
-
-            <button
-              onClick={runAIAudit}
-              disabled={loading || menuItems.length === 0}
-              className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 shadow-sm"
-            >
-              {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-              {loading ? 'Running Gemini Zero-Waste Audit...' : 'Run Gemini AI Zero-Waste Audit'}
-            </button>
-
-            {auditResult && (
-              <div className="mt-4 border-t border-slate-200 pt-4 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex gap-2">
-                    {['audit', 'organize', 'leftovers'].map((t) => (
-                      <button
-                        key={t}
-                        onClick={() => setResultTab(t)}
-                        className={`text-xs font-semibold px-3 py-1.5 rounded-lg capitalize ${resultTab === t ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'}`}
-                      >
-                        {t === 'audit' ? 'AI Quantities' : t === 'organize' ? 'Organize & Serve' : 'If Food Is Left'}
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    onClick={applyAllAIQuantities}
-                    className="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1"
-                  >
-                    <CheckCircle2 className="w-4 h-4" /> Apply All AI Quantities to Sliders
-                  </button>
-                </div>
-
-                {resultTab === 'audit' && (
-                  <div className="space-y-3">
-                    <p className="text-sm text-slate-700 bg-emerald-50 p-3 rounded-xl">{auditResult.summary}</p>
-                    {auditResult.dietaryAdjustments?.length > 0 && (
-                      <div className="bg-amber-50 p-3 rounded-xl text-xs space-y-1">
-                        <div className="font-bold text-amber-900">Per-Person Dietary Adjustments:</div>
-                        {auditResult.dietaryAdjustments.map((d, i) => <div key={i}>• {d}</div>)}
-                      </div>
-                    )}
-                    <div className="space-y-2">
-                      {auditResult.auditedItems?.map((a, i) => (
-                        <div key={i} className="border border-slate-200 rounded-xl p-3 flex justify-between items-start gap-2">
-                          <div>
-                            <div className="font-semibold text-sm">{a.name} → <span className="text-emerald-700">{a.recommendedQty}</span></div>
-                            <div className="text-xs text-slate-600 mt-0.5">{a.reason}</div>
-                          </div>
-                          {riskBadge(a.wasteRisk)}
-                        </div>
                       ))}
                     </div>
                   </div>
                 )}
 
+                <div className="rounded-2xl bg-cream-100/70 border border-dashed border-ink-300 p-3.5 space-y-2.5">
+                  <div className="text-[13px] font-bold text-ink-700 flex items-center gap-1.5"><Plus className="w-4 h-4" /> Add a known guest</div>
+                  <div className="grid sm:grid-cols-3 gap-2.5">
+                    <input type="text" placeholder="Name (e.g. Aunt Meena)" value={newGuestName} onChange={(e) => setNewGuestName(e.target.value)} className="field" aria-label="Guest name" />
+                    <select value={newGuestAppetite} onChange={(e) => setNewGuestAppetite(e.target.value)} className="field-select" aria-label="Appetite">
+                      {Object.keys(APPETITE_FACTORS).map((a) => <option key={a}>{a}</option>)}
+                    </select>
+                    <input type="text" placeholder="Note (e.g. eats half plate)" value={newGuestNote} onChange={(e) => setNewGuestNote(e.target.value)} className="field" aria-label="Note" />
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {DIETARY_TAGS.map((tag) => {
+                      const active = newGuestTags.includes(tag);
+                      return (
+                        <button key={tag} onClick={() => setNewGuestTags(active ? newGuestTags.filter((t) => t !== tag) : [...newGuestTags, tag])} className={`chip ${active ? 'chip-on' : 'chip-off'}`}>
+                          {active && <Check className="w-3.5 h-3.5" />} {tag}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button onClick={addKnownGuest} disabled={!newGuestName.trim()} className="btn-primary w-full">
+                    <Plus className="w-4 h-4" /> Add guest
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ═════════ TAB: PARTY MENU ═════════ */}
+        {activeTab === 'customizer' && (
+          <section className="card space-y-4 animate-rise">
+            <SectionTitle icon={Sliders} step="3" title="Menu & live sliders" hint="Slide quantities. Everything above updates instantly." />
+            <div className="scroll-x sm:flex-wrap sm:overflow-visible">
+              <button onClick={() => setMenuItems(SAMPLE_MENUS['South Indian'])} className="chip chip-off snap-start">Load South Indian sample</button>
+              <button onClick={() => setMenuItems(SAMPLE_MENUS['American BBQ'])} className="chip chip-off snap-start">Load BBQ sample</button>
+            </div>
+
+            {menuItems.length === 0 && (
+              <div className="text-center text-sm text-ink-500 py-8 rounded-2xl bg-cream-100/70 border border-dashed border-ink-300">
+                No dishes yet. Add one below or load a sample.
+              </div>
+            )}
+
+            <ul className="space-y-3">
+              {menuItems.map((item) => {
+                const relevantPE = item.category === 'Dessert / Sweet' ? portionSummary.dessertPE : item.category === 'Main (Non-Veg)' ? portionSummary.nonVegPE : portionSummary.overallPE;
+                const perPE = relevantPE > 0 ? (item.quantity / relevantPE).toFixed(2) : '0';
+                const estLbs = itemToLbs(item).toFixed(1);
+                const trayMode = isTrayUnit(item.unit);
+                const sliderMin = item.unit === 'pieces' ? 1 : 0.5;
+                const sliderStep = item.unit === 'pieces' ? 1 : 0.5;
+                const sliderMax = trayMode ? Math.max(10, item.quantity * 2) : item.unit === 'pieces' ? Math.max(60, item.quantity * 2) : Math.max(40, item.quantity * 2);
+                const pct = Math.max(0, Math.min(100, ((item.quantity - sliderMin) / (sliderMax - sliderMin)) * 100));
+
+                return (
+                  <li key={item.id} className="rounded-2xl border border-ink-200 p-3.5 space-y-2.5 bg-white">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-[15px] leading-snug">{item.name}</div>
+                        <div className="text-xs text-ink-500 mt-0.5">{item.category}</div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0 -mr-1">
+                        <RiskBadge risk={item.wasteRisk} onClick={openRisk} />
+                        <button onClick={() => setMenuItems(menuItems.filter((x) => x.id !== item.id))} aria-label={`Remove ${item.name}`} className="grid place-items-center w-9 h-9 rounded-full text-ink-400 hover:text-tomato-600 hover:bg-tomato-50">
+                          <Trash2 className="w-[18px] h-[18px]" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-end justify-between gap-3">
+                      <div className="font-display font-bold text-forest-700 leading-none">
+                        <span className="text-3xl tabular-nums">{item.quantity}</span>
+                      </div>
+                      <select
+                        value={MENU_UNIT_OPTIONS.includes(item.unit) ? item.unit : 'lbs'}
+                        onChange={(e) => changeMenuItemUnit(item.id, e.target.value)}
+                        className="field-select !min-h-[38px] !w-auto !rounded-xl text-sm font-semibold !py-1"
+                        aria-label={`Unit for ${item.name}`}
+                      >
+                        {MENU_UNIT_OPTIONS.map((u) => <option key={u} value={u}>{u}</option>)}
+                      </select>
+                    </div>
+
+                    <input
+                      type="range"
+                      className="ff-range"
+                      aria-label={`Quantity of ${item.name}`}
+                      min={sliderMin} max={sliderMax} step={sliderStep}
+                      value={item.quantity}
+                      style={{ '--p': `${pct}%` }}
+                      onChange={(e) => setMenuItems(menuItems.map((x) => (x.id === item.id ? { ...x, quantity: Number(e.target.value) } : x)))}
+                    />
+
+                    <div className="text-xs text-ink-500">
+                      <strong className="text-ink-700">{perPE} {item.unit}</strong> per portion equivalent ({relevantPE} PE)
+                      {trayMode && <span> · ~{estLbs} lbs total</span>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className="rounded-2xl bg-cream-100/70 border border-dashed border-ink-300 p-3.5 space-y-2.5">
+              <div className="text-[13px] font-bold text-ink-700 flex items-center gap-1.5"><Plus className="w-4 h-4" /> Add a dish</div>
+              <input type="text" placeholder="Dish name" value={newDish.name} onChange={(e) => setNewDish({ ...newDish, name: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && addDish()} className="field" aria-label="Dish name" />
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <select value={newDish.category} onChange={(e) => setNewDish({ ...newDish, category: e.target.value })} className="field-select col-span-2" aria-label="Category">
+                  <option>Main (Non-Veg)</option><option>Main (Veg)</option><option>Side / Rice / Bread</option>
+                  <option>Appetizer</option><option>Dessert / Sweet</option><option>Drink</option>
+                </select>
+                <input type="number" inputMode="decimal" min="0.5" step="0.5" value={newDish.quantity} onChange={(e) => setNewDish({ ...newDish, quantity: Number(e.target.value) })} className="field" placeholder="Qty" aria-label="Quantity" />
+                <select value={newDish.unit} onChange={(e) => setNewDish({ ...newDish, unit: e.target.value })} className="field-select" aria-label="Unit">
+                  {MENU_UNIT_OPTIONS.map((u) => <option key={u} value={u}>{u}</option>)}
+                </select>
+              </div>
+              <button onClick={addDish} className="btn-ghost w-full !bg-ink-900 !text-cream-50 hover:!bg-ink-700">
+                <Plus className="w-4 h-4" /> Add dish
+              </button>
+            </div>
+
+            <RunButton onClick={runAIAudit} disabled={loading || menuItems.length === 0} busy={loading} idle="Run Gemini zero-waste audit" busyLabel="Running zero-waste audit…" />
+
+            {auditResult && (
+              <div className="pt-4 border-t border-ink-200 space-y-3.5 animate-rise">
+                <Segmented
+                  value={resultTab}
+                  onChange={setResultTab}
+                  options={[{ id: 'audit', label: 'AI quantities' }, { id: 'organize', label: 'Organize & serve' }, { id: 'leftovers', label: 'If food is left' }]}
+                />
+                <button onClick={applyAllAIQuantities} className="btn-accent w-full">
+                  <CheckCircle2 className="w-5 h-5" /> Apply all AI quantities to sliders
+                </button>
+
+                {resultTab === 'audit' && (
+                  <div className="space-y-3">
+                    <Callout tone="forest" title="Summary" icon={Sparkles}>{auditResult.summary}</Callout>
+                    {auditResult.dietaryAdjustments?.length > 0 && (
+                      <Callout tone="saffron" title="Per-person dietary adjustments" icon={Users}>
+                        <ul className="space-y-1">{auditResult.dietaryAdjustments.map((d, i) => <li key={i}>• {d}</li>)}</ul>
+                      </Callout>
+                    )}
+                    <ul className="space-y-2.5">
+                      {auditResult.auditedItems?.map((a, i) => (
+                        <li key={i} className="rounded-2xl border border-ink-200 p-3.5 flex justify-between items-start gap-3">
+                          <div className="min-w-0">
+                            <div className="font-semibold text-[15px] leading-snug">{a.name}</div>
+                            <div className="text-forest-700 font-bold text-sm">→ {a.recommendedQty}</div>
+                            <p className="text-[13px] text-ink-700 mt-1 leading-relaxed">{a.reason}</p>
+                          </div>
+                          <RiskBadge risk={a.wasteRisk} onClick={openRisk} />
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
                 {resultTab === 'organize' && auditResult.organizeAndServe && (
-                  <div className="space-y-3 text-sm">
-                    <div className="bg-slate-50 p-3 rounded-xl">
-                      <div className="font-bold mb-1">Buffet Flow Order</div>
-                      <ol className="list-decimal list-inside space-y-1 text-slate-700">
-                        {auditResult.organizeAndServe.buffetOrder?.map((s, i) => <li key={i}>{s}</li>)}
-                      </ol>
-                    </div>
-                    <div className="bg-slate-50 p-3 rounded-xl"><strong>Staggered 50/50 Replenishment:</strong> {auditResult.organizeAndServe.replenishmentTip}</div>
-                    <div className="bg-slate-50 p-3 rounded-xl"><strong>Plate & Scoop Sizing:</strong> {auditResult.organizeAndServe.plateAndScoopTip}</div>
-                    <div className="bg-slate-50 p-3 rounded-xl">
-                      <strong>Keep Separate Until Serving:</strong> {auditResult.organizeAndServe.keepSeparate?.join(', ')}
-                    </div>
+                  <div className="space-y-3">
+                    <Callout tone="cream" title="Buffet flow order">
+                      <ol className="list-decimal list-inside space-y-1">{auditResult.organizeAndServe.buffetOrder?.map((s, i) => <li key={i}>{s}</li>)}</ol>
+                    </Callout>
+                    <Callout tone="cream" title="Staggered 50/50 replenishment">{auditResult.organizeAndServe.replenishmentTip}</Callout>
+                    <Callout tone="cream" title="Plate & scoop sizing">{auditResult.organizeAndServe.plateAndScoopTip}</Callout>
+                    <Callout tone="cream" title="Keep separate until serving">{auditResult.organizeAndServe.keepSeparate?.join(', ')}</Callout>
                   </div>
                 )}
 
                 {resultTab === 'leftovers' && auditResult.leftoverRecovery && (
-                  <div className="space-y-3 text-sm">
-                    <div className="bg-slate-50 p-3 rounded-xl"><strong>Take-Home Station:</strong> {auditResult.leftoverRecovery.takeHomeTip}</div>
-                    <div className="bg-slate-50 p-3 rounded-xl">
-                      <div className="font-bold mb-1">Safe Cooling & Storage</div>
-                      <ul className="list-disc list-inside space-y-1 text-slate-700">
-                        {auditResult.leftoverRecovery.storageRules?.map((r, i) => <li key={i}>{r}</li>)}
-                      </ul>
-                    </div>
-                    <div className="bg-slate-50 p-3 rounded-xl">
-                      <div className="font-bold mb-1">Next-Day Remix Recipes</div>
-                      <ul className="list-disc list-inside space-y-1 text-slate-700">
-                        {auditResult.leftoverRecovery.nextDayRemixes?.map((r, i) => <li key={i}>{r}</li>)}
-                      </ul>
-                    </div>
-                    <div className="bg-emerald-50 p-3 rounded-xl"><strong>Surplus Sharing:</strong> {auditResult.leftoverRecovery.surplusSharingTip}</div>
+                  <div className="space-y-3">
+                    <Callout tone="cream" title="Take-home station">{auditResult.leftoverRecovery.takeHomeTip}</Callout>
+                    <Callout tone="sky" title="Safe cooling & storage">
+                      <ul className="list-disc list-inside space-y-1">{auditResult.leftoverRecovery.storageRules?.map((r, i) => <li key={i}>{r}</li>)}</ul>
+                    </Callout>
+                    <Callout tone="saffron" title="Next-day remix recipes" icon={ChefHat}>
+                      <ul className="list-disc list-inside space-y-1">{auditResult.leftoverRecovery.nextDayRemixes?.map((r, i) => <li key={i}>{r}</li>)}</ul>
+                    </Callout>
+                    <Callout tone="forest" title="Surplus sharing">{auditResult.leftoverRecovery.surplusSharingTip}</Callout>
                   </div>
                 )}
               </div>
@@ -1158,95 +1055,120 @@ export default function App() {
           </section>
         )}
 
-        {/* TAB 2: AI SUGGEST */}
+        {/* ═════════ TAB: AI SUGGEST ═════════ */}
         {activeTab === 'suggest' && (
-          <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 text-center space-y-4">
-            <Sparkles className="w-10 h-10 text-emerald-600 mx-auto" />
-            <h2 className="font-bold text-lg">Generate a Complete Zero-Waste {cuisine} Menu</h2>
-            <p className="text-sm text-slate-600 max-w-lg mx-auto">
-              Gemini will build an authentic {cuisine} menu calibrated to your {portionSummary.overallPE} Portion Equivalents and {knownGuests.length} known guest profiles, then load it directly into your interactive sliders.
+          <section className="card text-center space-y-4 py-8 animate-rise">
+            <div className="mx-auto grid place-items-center w-16 h-16 rounded-3xl bg-saffron-50 text-saffron-600">
+              <Sparkles className="w-8 h-8" />
+            </div>
+            <h2 className="font-display font-bold text-2xl leading-tight">A complete zero-waste <span className="text-forest-600">{cuisine || 'custom'}</span> menu</h2>
+            <p className="text-[15px] text-ink-500 max-w-md mx-auto leading-relaxed">
+              Gemini builds an authentic menu for <strong className="text-ink-700">{portionSummary.overallPE} portion equivalents</strong> and{' '}
+              <strong className="text-ink-700">{knownGuests.length} known guest {knownGuests.length === 1 ? 'profile' : 'profiles'}</strong>, then loads it straight into your sliders.
             </p>
-            <button
-              onClick={runAISuggest}
-              disabled={loading}
-              className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold px-6 py-3 rounded-xl inline-flex items-center gap-2"
-            >
-              {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-              {loading ? 'Generating Menu...' : 'Generate & Open in Slider Editor'}
-            </button>
+            <div className="max-w-sm mx-auto pt-2">
+              <RunButton onClick={runAISuggest} disabled={loading} busy={loading} idle="Generate & open in sliders" busyLabel="Generating menu…" />
+            </div>
           </section>
         )}
 
-        {/* TAB 3: IMPACT & VIDEOS */}
+        {/* ═════════ TAB: IMPACT ═════════ */}
         {activeTab === 'impact' && (
-          <section className="space-y-5">
-            <div className="bg-gradient-to-r from-emerald-800 to-teal-700 text-white rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2 className="font-bold text-xl">Join the @platesofpromisehosa Movement</h2>
-                <p className="text-sm text-emerald-100 mt-1 max-w-xl">
-                  Households generate roughly one-third of all U.S. surplus food. Every pound rescued saves ~3.8 lbs of CO₂e and ~108 gallons of water.
-                </p>
+          <div className="space-y-4 animate-rise">
+            <section className="card">
+              <SectionTitle icon={Leaf} title="Your lifetime impact" hint="Everything you've pledged so far, saved on this device." />
+              <div className="grid grid-cols-2 gap-2.5 mt-4">
+                <div className="rounded-2xl bg-forest-50 border border-forest-100 p-4">
+                  <div className="font-display font-bold text-3xl text-forest-800 tabular-nums">{pledgedStats.foodLbs}</div>
+                  <div className="text-xs font-semibold text-forest-700 mt-1">lbs of food rescued</div>
+                </div>
+                <div className="rounded-2xl bg-saffron-50 border border-saffron-100 p-4">
+                  <div className="font-display font-bold text-3xl text-saffron-700 tabular-nums">{pledgedStats.meals}</div>
+                  <div className="text-xs font-semibold text-saffron-700 mt-1">meals pledged</div>
+                </div>
               </div>
-              <a
-                href="https://instagram.com/platesofpromisehosa"
-                target="_blank"
-                rel="noreferrer"
-                className="bg-white text-emerald-900 font-bold px-4 py-2.5 rounded-xl text-sm inline-flex items-center gap-2"
-              >
+            </section>
+
+            <section className="rounded-3xl bg-gradient-to-br from-forest-800 to-forest-600 text-cream-50 p-5 sm:p-7 shadow-card relative overflow-hidden">
+              <div className="absolute -right-8 -bottom-8 w-36 h-36 rounded-full bg-saffron-500/20" aria-hidden />
+              <h2 className="font-display font-bold text-2xl leading-tight relative">Join the @platesofpromisehosa movement</h2>
+              <p className="text-[15px] text-forest-100 mt-2 max-w-xl leading-relaxed relative">
+                Households generate roughly one-third of all U.S. surplus food. Every pound rescued saves about 3.8 lbs of CO₂e and 108 gallons of water.
+              </p>
+              <a href="https://instagram.com/platesofpromisehosa" target="_blank" rel="noreferrer" className="btn bg-cream-50 text-forest-900 hover:bg-white mt-4 relative w-full sm:w-auto">
                 Follow @platesofpromisehosa <ExternalLink className="w-4 h-4" />
               </a>
-            </div>
+            </section>
 
-            <div className="grid md:grid-cols-3 gap-4">
-              {VIDEOS.map((v) => (
-                <div key={v.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-                  <div className="aspect-video bg-slate-900">
-                    <iframe
-                      className="w-full h-full"
-                      src={`https://www.youtube.com/embed/${v.id}`}
-                      title={v.title}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                    />
-                  </div>
-                  <div className="p-3">
-                    <div className="font-semibold text-sm line-clamp-2">{v.title}</div>
-                    <div className="flex items-center justify-between mt-2 text-xs text-slate-500">
-                      <span>{v.channel}</span>
-                      <a href={v.url} target="_blank" rel="noreferrer" className="text-emerald-700 font-semibold flex items-center gap-1">
-                        <Play className="w-3 h-3" /> Watch
-                      </a>
+            <div>
+              <h3 className="font-display font-bold text-xl mb-3 px-1">Watch & learn</h3>
+              <div className="scroll-x md:grid md:grid-cols-3 md:overflow-visible md:mx-0 md:px-0 gap-3.5">
+                {VIDEOS.map((v) => (
+                  <article key={v.id} className="snap-start shrink-0 w-[80%] sm:w-[55%] md:w-auto bg-white rounded-3xl border border-ink-200/70 overflow-hidden shadow-card">
+                    <div className="aspect-video bg-forest-900">
+                      <iframe
+                        className="w-full h-full" loading="lazy"
+                        src={`https://www.youtube.com/embed/${v.id}`} title={v.title}
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen
+                      />
                     </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-      </main>
-
-      {/* RISK GUIDE MODAL */}
-      {showRiskModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 shadow-xl">
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-lg">Food Waste Risk & Freshness Guide</h3>
-              <button onClick={() => setShowRiskModal(false)}><X className="w-5 h-5 text-slate-500" /></button>
-            </div>
-            <div className="space-y-2 text-sm">
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200">
-                <strong className="text-red-800">High Risk:</strong> Spoils fast in the fridge or Danger Zone (40°F–140°F)—fresh herbs, leafy greens, berries, tomatoes, avocados, seafood, and mayo/dairy salads. Buy only what you'll eat in 3–4 days.
-              </div>
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
-                <strong className="text-amber-900">Medium Risk:</strong> Holds 5–7 days refrigerated or freezes well (milk, bread, curries, biryani, roasted meats).
-              </div>
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-                <strong className="text-emerald-900">Low Risk:</strong> Shelf-stable or freezer staples (dry grains, frozen veggies, whole uncut citrus, sealed snacks).
+                    <div className="p-3.5">
+                      <div className="font-semibold text-[14.5px] leading-snug line-clamp-2 min-h-[2.5rem]">{v.title}</div>
+                      <div className="flex items-center justify-between mt-2.5 text-xs text-ink-500">
+                        <span className="truncate pr-2">{v.channel}</span>
+                        <a href={v.url} target="_blank" rel="noreferrer" className="text-forest-700 font-bold flex items-center gap-1 shrink-0 min-h-[32px]">
+                          <Play className="w-3.5 h-3.5" /> Watch
+                        </a>
+                      </div>
+                    </div>
+                  </article>
+                ))}
               </div>
             </div>
           </div>
+        )}
+      </main>
+
+      {/* ───────── Mobile bottom navigation ───────── */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 backdrop-blur-xl border-t border-ink-200 pb-safe" style={{ backgroundColor: 'rgba(255,255,255,.94)' }} aria-label="Main">
+        <div className="grid grid-cols-4 px-2 pt-1.5 pb-1.5">
+          {TABS.map(({ id, label, icon: Icon }) => {
+            const on = activeTab === id;
+            return (
+              <button key={id} onClick={() => changeTab(id)} aria-current={on ? 'page' : undefined} className="flex flex-col items-center gap-0.5 py-1 min-h-[54px] active:scale-95 transition">
+                <span className={`grid place-items-center h-8 w-14 rounded-full transition ${on ? 'bg-forest-100 text-forest-800' : 'text-ink-500'}`}>
+                  <Icon className="w-[22px] h-[22px]" strokeWidth={on ? 2.4 : 2} />
+                </span>
+                <span className={`text-[11px] ${on ? 'font-bold text-forest-800' : 'font-medium text-ink-500'}`}>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* ───────── Toast ───────── */}
+      {toast && (
+        <div className="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 z-50 animate-slideUp px-4 w-full max-w-md pointer-events-none">
+          <div className="bg-forest-900 text-cream-50 text-sm font-medium rounded-2xl px-4 py-3 shadow-pop flex items-center gap-2.5">
+            <CheckCircle2 className="w-5 h-5 text-saffron-500 shrink-0" /> {toast}
+          </div>
         </div>
       )}
+
+      {/* ───────── Risk guide sheet ───────── */}
+      <Sheet open={showRiskModal} onClose={closeRisk} title="Waste risk & freshness guide">
+        <div className="space-y-2.5 text-[14px] leading-relaxed">
+          <div className="p-3.5 rounded-2xl bg-tomato-50 border border-tomato-100">
+            <strong className="text-tomato-700">High risk.</strong> Spoils fast in the fridge or the Danger Zone (40°F–140°F): fresh herbs, leafy greens, berries, tomatoes, avocados, seafood, and mayo or dairy salads. Buy only what you'll eat in 3–4 days.
+          </div>
+          <div className="p-3.5 rounded-2xl bg-saffron-50 border border-saffron-100">
+            <strong className="text-saffron-700">Medium risk.</strong> Holds 5–7 days refrigerated or freezes well: milk, bread, curries, biryani, roasted meats.
+          </div>
+          <div className="p-3.5 rounded-2xl bg-forest-50 border border-forest-100">
+            <strong className="text-forest-700">Low risk.</strong> Shelf-stable or freezer staples: dry grains, frozen veggies, whole uncut citrus, sealed snacks.
+          </div>
+        </div>
+      </Sheet>
     </div>
   );
 }
