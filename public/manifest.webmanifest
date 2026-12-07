@@ -1,0 +1,19 @@
+{
+  "name": "No Food In Bin — Zero-Waste AI",
+  "short_name": "No Food In Bin",
+  "description": "Stop overbuying, right-size your party food, and feed families in need.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FAFAF8",
+  "theme_color": "#172554",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

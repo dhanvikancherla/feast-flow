@@ -3,7 +3,7 @@ import {
   Leaf, Users, Sparkles, Sliders, ShieldAlert, CheckCircle2,
   Plus, Trash2, HeartHandshake, Play, ExternalLink, Copy, Check,
   Info, X, Utensils, RefreshCw, ShoppingCart, AlertTriangle, Refrigerator,
-  Droplets, Wind, Soup, ChefHat
+  Soup, ChefHat, Share2, MessageCircle, FileText, MapPin
 } from 'lucide-react';
 import { Stepper, SectionTitle, RiskBadge, Segmented, Sheet, Callout, verdictStyle } from './ui.jsx';
 
@@ -46,6 +46,61 @@ const UNIT_LBS_FACTOR = {
 const isTrayUnit = (unit) => ['Small Tray', 'Medium Tray', 'Large Tray', 'trays'].includes(unit);
 
 const itemToLbs = (item) => item.quantity * (UNIT_LBS_FACTOR[item.unit] ?? 0.25);
+
+const FOOD_PHOTO_RULES = [
+  [/biryani|pulao|rice/i, 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=120&h=120&fit=crop&auto=format&q=70'],
+  [/paneer|masala|curry|dal|tikka/i, 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=120&h=120&fit=crop&auto=format&q=70'],
+  [/idli|dosa|sambar|vada/i, 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=120&h=120&fit=crop&auto=format&q=70'],
+  [/raita|yogurt|salad|coleslaw/i, 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=120&h=120&fit=crop&auto=format&q=70'],
+  [/gulab|jamun|sweet|dessert|halwa|kheer|laddu/i, 'https://images.unsplash.com/photo-1666190092159-3171cf0fbb12?w=120&h=120&fit=crop&auto=format&q=70'],
+  [/brisket|bbq|rib|steak|beef/i, 'https://images.unsplash.com/photo-1529193591184-b1d58069ecdd?w=120&h=120&fit=crop&auto=format&q=70'],
+  [/skewer|kebab|grill|veggie/i, 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=120&h=120&fit=crop&auto=format&q=70'],
+  [/cornbread|muffin|bread|naan|roti|loaf/i, 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=120&h=120&fit=crop&auto=format&q=70'],
+  [/brownie|cake|cookie|chocolate/i, 'https://images.unsplash.com/photo-1564355808539-22fda35bed7e?w=120&h=120&fit=crop&auto=format&q=70'],
+  [/spinach|cilantro|coriander|herb|lettuce|kale/i, 'https://images.unsplash.com/photo-1576045057995-568f588f82fb?w=120&h=120&fit=crop&auto=format&q=70'],
+  [/tomato/i, 'https://images.unsplash.com/photo-1546094096-0df4bcaaa337?w=120&h=120&fit=crop&auto=format&q=70'],
+  [/avocado/i, 'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?w=120&h=120&fit=crop&auto=format&q=70'],
+  [/milk|dairy|cheese|egg/i, 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=120&h=120&fit=crop&auto=format&q=70'],
+  [/chicken|meat|protein|fish|lamb/i, 'https://images.unsplash.com/photo-1604503468506-a8da13d82791?w=120&h=120&fit=crop&auto=format&q=70'],
+  [/taco|burrito|mexican|salsa/i, 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?w=120&h=120&fit=crop&auto=format&q=70'],
+  [/pasta|pizza|italian/i, 'https://images.unsplash.com/photo-1551183053-bf91a1d81141?w=120&h=120&fit=crop&auto=format&q=70'],
+  [/thai|noodle|pad/i, 'https://images.unsplash.com/photo-1559314809-0d155014e29e?w=120&h=120&fit=crop&auto=format&q=70'],
+];
+
+const CATEGORY_PHOTO_FALLBACK = {
+  'Main (Non-Veg)': 'https://images.unsplash.com/photo-1604503468506-a8da13d82791?w=120&h=120&fit=crop&auto=format&q=70',
+  'Main (Veg)': 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=120&h=120&fit=crop&auto=format&q=70',
+  'Side / Rice / Bread': 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=120&h=120&fit=crop&auto=format&q=70',
+  Appetizer: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=120&h=120&fit=crop&auto=format&q=70',
+  'Dessert / Sweet': 'https://images.unsplash.com/photo-1564355808539-22fda35bed7e?w=120&h=120&fit=crop&auto=format&q=70',
+  'Fresh Produce': 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=120&h=120&fit=crop&auto=format&q=70',
+  'Dairy & Eggs': 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=120&h=120&fit=crop&auto=format&q=70',
+  'Meat / Protein': 'https://images.unsplash.com/photo-1604503468506-a8da13d82791?w=120&h=120&fit=crop&auto=format&q=70',
+  Bakery: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=120&h=120&fit=crop&auto=format&q=70',
+};
+
+function FoodThumb({ name, category }) {
+  const [failed, setFailed] = useState(false);
+  const match = FOOD_PHOTO_RULES.find(([re]) => re.test(name || ''));
+  const src = match ? match[1] : CATEGORY_PHOTO_FALLBACK[category] || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=120&h=120&fit=crop&auto=format&q=70';
+
+  if (failed) {
+    return (
+      <div className="w-11 h-11 rounded-xl bg-cream-100 border border-ink-200 grid place-items-center shrink-0 text-ink-500">
+        <Utensils className="w-4 h-4" />
+      </div>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={name}
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className="w-11 h-11 rounded-xl object-cover border border-ink-200/80 shrink-0 bg-cream-100"
+    />
+  );
+}
 
 const SAMPLE_MENUS = {
   'South Indian': [
@@ -98,9 +153,11 @@ const VIDEOS = [
 ];
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('groceries'); // groceries | customizer | suggest | impact
+  const [activeTab, setActiveTab] = useState('suggest'); // suggest | groceries | customizer | impact
   const [eventType, setEventType] = useState('Host a Party');
   const [cuisine, setCuisine] = useState('South Indian');
+  const [locationQuery, setLocationQuery] = useState('');
+  const [locating, setLocating] = useState(false);
 
   // General Guests
   const [generalGuests, setGeneralGuests] = useState({ men: 6, women: 6, kids: 3 });
@@ -140,10 +197,14 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [auditResult, setAuditResult] = useState(null);
+  const [aiApplied, setAiApplied] = useState(false);
+  const [initialMenuBaselineLbs, setInitialMenuBaselineLbs] = useState(null);
+  const [aiAdjustedMap, setAiAdjustedMap] = useState({});
   const [resultTab, setResultTab] = useState('audit'); // audit | organize | leftovers
 
   // Impact & Modals
   const [showRiskModal, setShowRiskModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
   const [copiedCaption, setCopiedCaption] = useState(false);
   const [toast, setToast] = useState('');
   const showToast = useCallback((msg) => { setToast(msg); setTimeout(() => setToast(''), 2400); }, []);
@@ -194,34 +255,60 @@ export default function App() {
       const currentLbs = groceryCart.reduce((sum, i) => sum + (i.unit === 'lbs' ? i.quantity : i.quantity * 0.8), 0);
       const baselineLbs = Number(Math.max(initialGroceryBaselineLbs, currentLbs * 1.28).toFixed(1));
       const savedLbs = Math.max(0.5, Number((baselineLbs - currentLbs).toFixed(1)));
-      const co2Lbs = Number((savedLbs * 3.8).toFixed(1));
-      const waterGal = Math.round(savedLbs * 108);
       const mealsFunded = Math.max(1, Math.round(savedLbs / 1.2));
+      const peopleFedDays = Math.max(1, Math.round(mealsFunded / 3));
+      const reliefValue = Math.max(3, Math.round(savedLbs * 3));
       return {
         currentLbs: Number(currentLbs.toFixed(1)),
         baselineLbs,
         savedLbs,
-        co2Lbs,
-        waterGal,
         mealsFunded,
+        peopleFedDays,
+        reliefValue,
       };
     }
 
     const currentLbs = menuItems.reduce((sum, i) => sum + itemToLbs(i), 0);
-    const baselineLbs = Number((currentLbs * 1.32).toFixed(1));
-    const savedLbs = Math.max(0.5, Number((baselineLbs - currentLbs).toFixed(1)));
-    const co2Lbs = Number((savedLbs * 3.8).toFixed(1));
-    const waterGal = Math.round(savedLbs * 108);
+    let planLbs = currentLbs;
+    let baselineLbs = Number((currentLbs * 1.32).toFixed(1));
+    let baselineLabel = 'Without a plan';
+    let planLabel = 'With No Food In Bin';
+
+    if (auditResult?.auditedItems?.length) {
+      if (aiApplied && initialMenuBaselineLbs != null) {
+        baselineLbs = Number(Math.max(initialMenuBaselineLbs, currentLbs * 1.32).toFixed(1));
+        baselineLabel = 'Your original plan';
+        planLabel = 'AI right-sized plan';
+      } else if (!aiApplied) {
+        const aiLbs = menuItems.reduce((sum, item) => {
+          const match = auditResult.auditedItems.find(
+            (a) => a.id === item.id || a.name.toLowerCase() === item.name.toLowerCase()
+          );
+          const qty = match ? match.recommendedQty : item.quantity;
+          return sum + itemToLbs({ ...item, quantity: qty });
+        }, 0);
+        planLbs = aiLbs;
+        baselineLbs = Number(Math.max(currentLbs, aiLbs * 1.32).toFixed(1));
+        baselineLabel = 'Your current sliders';
+        planLabel = 'AI suggested plan';
+      }
+    }
+
+    const savedLbs = Math.max(0.5, Number((baselineLbs - planLbs).toFixed(1)));
     const mealsFunded = Math.max(1, Math.round(savedLbs / 1.2));
+    const peopleFedDays = Math.max(1, Math.round(mealsFunded / 3));
+    const reliefValue = Math.max(3, Math.round(savedLbs * 3));
     return {
-      currentLbs: Number(currentLbs.toFixed(1)),
+      currentLbs: Number(planLbs.toFixed(1)),
       baselineLbs,
+      baselineLabel,
+      planLabel,
       savedLbs,
-      co2Lbs,
-      waterGal,
       mealsFunded,
+      peopleFedDays,
+      reliefValue,
     };
-  }, [activeTab, menuItems, groceryCart, initialGroceryBaselineLbs]);
+  }, [activeTab, menuItems, groceryCart, initialGroceryBaselineLbs, auditResult, aiApplied, initialMenuBaselineLbs]);
 
   const addKnownGuest = () => {
     if (!newGuestName.trim()) return;
@@ -273,17 +360,59 @@ export default function App() {
     setNewGrocery({ name: '', category: 'Fresh Produce', quantity: 2, unit: 'lbs', wasteRisk: 'High' });
   };
 
-  const appendPantryChip = (chip) => {
+  const togglePantryChip = (chip) => {
     const parts = pantryItems.split(',').map((s) => s.trim()).filter(Boolean);
-    if (!parts.includes(chip)) {
-      setPantryItems([...parts, chip].join(', '));
+    const lower = chip.toLowerCase();
+    const exists = parts.some((p) => p.toLowerCase() === lower);
+    const next = exists
+      ? parts.filter((p) => p.toLowerCase() !== lower)
+      : [...parts, chip];
+    setPantryItems(next.join(', '));
+  };
+
+  const resetAllCache = () => {
+    if (!window.confirm('Reset all forms and clear all saved local cache (frequent guests & lifetime impact)?')) return;
+    try {
+      localStorage.removeItem('ff_frequent_guests');
+      localStorage.removeItem('ff_impact_stats');
+      sessionStorage.clear();
+    } catch {
+      // Ignore storage errors in restricted contexts
     }
+    setEventType('Host a Party');
+    setCuisine('South Indian');
+    setGeneralGuests({ men: 6, women: 6, kids: 3 });
+    setKnownGuests([
+      { id: 'g1', name: 'Uncle Raj', appetite: 'Regular (1.0x)', tags: ['No Sweets / Sugar-Free'], note: 'Skips all desserts' },
+      { id: 'g2', name: 'Priya', appetite: 'Light (0.65x)', tags: ['Vegetarian'], note: 'Always eats light portions' },
+    ]);
+    setFrequentGuests([]);
+    setMenuItems(SAMPLE_MENUS['South Indian']);
+    setHousehold({ adults: 2, kids: 2 });
+    setTripDays(7);
+    setMealsEatingOut(2);
+    setPantryItems('');
+    setGroceryCart(SAMPLE_GROCERY_CART);
+    setInitialGroceryBaselineLbs(
+      SAMPLE_GROCERY_CART.reduce((sum, i) => sum + (i.unit === 'lbs' ? i.quantity : i.quantity * 0.8), 0)
+    );
+    setGroceryAudit(null);
+    setAuditResult(null);
+    setAiApplied(false);
+    setInitialMenuBaselineLbs(null);
+    setAiAdjustedMap({});
+    setPledgedStats({ foodLbs: 0, meals: 0 });
+    setError('');
+    showToast('All temporary cache and saved data cleared');
   };
 
   const runAIAudit = async () => {
     setLoading(true);
     setError('');
     try {
+      setInitialMenuBaselineLbs(menuItems.reduce((sum, i) => sum + itemToLbs(i), 0));
+      setAiApplied(false);
+      setAiAdjustedMap({});
       const res = await fetch('/api/audit-menu', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -350,12 +479,21 @@ export default function App() {
 
   const applyAllAIQuantities = () => {
     if (!auditResult?.auditedItems) return;
+    const changes = {};
     setMenuItems((prev) =>
       prev.map((item) => {
         const match = auditResult.auditedItems.find((a) => a.id === item.id || a.name.toLowerCase() === item.name.toLowerCase());
-        return match ? { ...item, quantity: match.recommendedQty, wasteRisk: match.wasteRisk } : item;
+        if (!match) return item;
+        if (match.recommendedQty !== item.quantity) {
+          changes[item.id] = { from: item.quantity, to: match.recommendedQty, unit: item.unit };
+        }
+        return { ...item, quantity: match.recommendedQty, wasteRisk: match.wasteRisk };
       })
     );
+    setAiAdjustedMap(changes);
+    setAiApplied(true);
+    const count = Object.keys(changes).length;
+    showToast(count > 0 ? `Updated ${count} dish${count === 1 ? '' : 'es'} with AI quantities` : 'All sliders already match AI quantities');
   };
 
   const applyRightSizedGroceries = () => {
@@ -381,16 +519,78 @@ export default function App() {
     showToast(`Logged ${savings.savedLbs} lbs and ${savings.mealsFunded} meals to your impact`);
   };
 
-  const copyInstaCaption = () => {
-    const context = activeTab === 'groceries' ? 'grocery trip' : `${cuisine} gathering`;
-    const text = `Just cut overbuying on my ${context} with No Food In Bin - Zero-Waste AI! Saved ${savings.savedLbs} lbs of food and ${savings.co2Lbs} lbs of CO2e—equivalent to ${savings.mealsFunded} meals for families in need. Join the movement @platesofpromisehosa #StopFoodWaste #ZeroWaste`;
-    navigator.clipboard.writeText(text);
+  const buildShareText = () => {
+    const isGrocery = activeTab === 'groceries';
+    const title = isGrocery
+      ? `No Food In Bin — Smart Grocery Plan (${household.adults} adults, ${household.kids} kids, ${tripDays} days)`
+      : `No Food In Bin — ${cuisine} ${eventType} (${portionSummary.totalHeadcount} guests, ${portionSummary.overallPE} PE)`;
+    const itemsList = isGrocery
+      ? groceryCart.map((i) => `• ${i.name}: ${i.quantity} ${i.unit}`).join('\n')
+      : menuItems.map((i) => `• ${i.name}: ${i.quantity} ${i.unit}`).join('\n');
+    return [
+      title,
+      '',
+      isGrocery ? 'Planned Cart:' : 'Menu Quantities:',
+      itemsList,
+      '',
+      `Zero-Waste Impact:`,
+      `• Food saved: ${savings.savedLbs} lbs (${savings.currentLbs} vs ${savings.baselineLbs} lbs)`,
+      `• Est. people fed for a full day: ${savings.peopleFedDays} (${savings.mealsFunded} meals)`,
+      `• Est. hunger relief value: $${savings.reliefValue}`,
+      '',
+      'Join the movement @platesofpromisehosa #StopFoodWaste #NoFoodInBin',
+    ].join('\n');
+  };
+
+  const copyShareSummary = () => {
+    navigator.clipboard.writeText(buildShareText());
     setCopiedCaption(true);
+    showToast('Plan summary copied to clipboard');
     setTimeout(() => setCopiedCaption(false), 2500);
+  };
+
+  const shareViaWhatsApp = () => {
+    const url = `https://wa.me/?text=${encodeURIComponent(buildShareText())}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  const shareNative = async () => {
+    const text = buildShareText();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'No Food In Bin — Zero-Waste Plan', text });
+        return;
+      } catch {
+        // User cancelled or share failed; fall through to copy
+      }
+    }
+    copyShareSummary();
+  };
+
+  const exportPlanPDF = () => {
+    const isGrocery = activeTab === 'groceries';
+    const heading = isGrocery
+      ? `Smart Grocery Plan (${household.adults} adults, ${household.kids} kids · ${tripDays} days)`
+      : `${cuisine} ${eventType} (${portionSummary.totalHeadcount} guests · ${portionSummary.overallPE} PE)`;
+    const rows = (isGrocery ? groceryCart : menuItems)
+      .map(
+        (i) =>
+          `<tr><td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;font-weight:600">${i.name}</td><td style="padding:8px 10px;border-bottom:1px solid #e5e7eb">${i.category}</td><td style="padding:8px 10px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:700">${i.quantity} ${i.unit}</td></tr>`
+      )
+      .join('');
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>No Food In Bin — Plan</title><style>body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:32px;color:#18181b;max-width:720px;margin:0 auto}h1{margin:0 0 4px;color:#18181b}p.sub{margin:0 0 20px;color:#52525b;font-size:14px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:24px}.stat{background:#f4f4f5;border:1px solid #e4e4e7;border-radius:10px;padding:12px}.stat b{display:block;font-size:20px;color:#18181b}.stat span{font-size:12px;color:#52525b}table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;padding:8px 10px;background:#fafafa;border-bottom:2px solid #d4d4d8;font-size:12px;text-transform:uppercase;color:#71717a}.foot{margin-top:24px;font-size:12px;color:#71717a}</style></head><body><h1>No Food In Bin</h1><p class="sub">${heading}</p><div class="stats"><div class="stat"><b>${savings.savedLbs} lbs</b><span>Food saved</span></div><div class="stat"><b>${savings.mealsFunded}</b><span>Meals for hungry</span></div><div class="stat"><b>${savings.peopleFedDays}</b><span>People fed (1 day)</span></div><div class="stat"><b>$${savings.reliefValue}</b><span>Est. hunger relief</span></div></div><table><thead><tr><th>Item</th><th>Category</th><th style="text-align:right">Quantity</th></tr></thead><tbody>${rows}</tbody></table><p class="foot">Generated with No Food In Bin — Zero-Waste AI · @platesofpromisehosa</p><script>window.onload=function(){window.print();}</script></body></html>`;
+    const win = window.open('', '_blank', 'width=800,height=900');
+    if (win) {
+      win.document.write(html);
+      win.document.close();
+    } else {
+      showToast('Allow pop-ups to export PDF');
+    }
   };
 
   const openRisk = () => setShowRiskModal(true);
   const closeRisk = useCallback(() => setShowRiskModal(false), []);
+  const closeShare = useCallback(() => setShowShareModal(false), []);
 
   const TABS = [
     { id: 'suggest', label: 'AI menu', icon: Sparkles },
@@ -402,7 +602,7 @@ export default function App() {
   const HERO = {
     suggest: ['Let AI plan', 'the menu.', 'A zero-waste menu, calibrated to your guests and appetites.'],
     groceries: ['Shop smart,', 'waste less.', 'Check your cart against your real week before you buy.'],
-    customizer: ['Right-size', 'your feast.', 'Drag the sliders and watch food, money and CO₂e savings update live.'],
+    customizer: ['Right-size', 'your feast.', 'Drag the sliders and watch food saved and hunger relief update live.'],
     impact: ['Every pound', 'counts.', 'See your impact and learn why wasted food matters.'],
   }[activeTab];
 
@@ -411,8 +611,37 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const detectLocation = () => {
+    if (!navigator.geolocation) {
+      showToast('Location not supported in this browser');
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const coords = `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`;
+        setLocationQuery(coords);
+        setLocating(false);
+        showToast('Location detected');
+      },
+      () => {
+        setLocating(false);
+        showToast('Could not access location — enter city or ZIP');
+      },
+      { timeout: 8000 }
+    );
+  };
+
+  const openNearbyRestaurants = () => {
+    const style = cuisine.trim() || 'food';
+    const loc = locationQuery.trim();
+    const q = loc ? `${style} catering restaurants near ${loc}` : `${style} catering restaurants near me`;
+    window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
+  };
+
   const pantryParts = pantryItems.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
   const withPct = savings.baselineLbs > 0 ? Math.min(100, Math.round((savings.currentLbs / savings.baselineLbs) * 100)) : 100;
+  const savedPct = Math.max(0, 100 - withPct);
   const isGroc = activeTab === 'groceries';
 
   const RunButton = ({ onClick, disabled, busy, idle, busyLabel }) => (
@@ -450,6 +679,9 @@ export default function App() {
             >
               @platesofpromisehosa <ExternalLink className="w-3 h-3" />
             </a>
+            <button onClick={resetAllCache} aria-label="Reset all and clear cache" title="Reset all & clear cache" className="grid place-items-center w-9 h-9 rounded-full bg-white/10 hover:bg-white/20">
+              <RefreshCw className="w-[16px] h-[16px]" />
+            </button>
             <button onClick={openRisk} aria-label="Food waste risk guide" className="grid place-items-center w-9 h-9 rounded-full bg-white/10 hover:bg-white/20">
               <Info className="w-[18px] h-[18px]" />
             </button>
@@ -502,8 +734,8 @@ export default function App() {
                 {isGroc ? 'Your cart vs. typical overbuying' : 'Your plan vs. typical over-prep'}
               </p>
               <p className="font-display font-bold text-forest-700 leading-none mt-1.5">
-                <span className="text-[44px]">{savings.savedLbs}</span>
-                <span className="text-lg ml-1.5">lbs saved</span>
+                <span className="text-[44px]">{savedPct}%</span>
+                <span className="text-lg ml-1.5">less waste</span>
               </p>
             </div>
             <span className="shrink-0 inline-flex items-center gap-1.5 bg-saffron-50 text-saffron-700 border border-saffron-100 rounded-full px-3 h-8 text-[13px] font-bold">
@@ -514,15 +746,15 @@ export default function App() {
           <div className="mt-4 space-y-2.5">
             <div>
               <div className="flex justify-between text-xs font-medium text-ink-500 mb-1">
-                <span>Without a plan</span>
-                <span className="tabular-nums">{savings.baselineLbs} lbs</span>
+                <span>{savings.baselineLabel || 'Without a plan'}</span>
+                <span className="tabular-nums">100%</span>
               </div>
               <div className="h-2.5 rounded-full bg-tomato-100"><div className="h-full rounded-full bg-tomato-500/70 w-full" /></div>
             </div>
             <div>
               <div className="flex justify-between text-xs font-semibold text-forest-700 mb-1">
-                <span>With No Food In Bin</span>
-                <span className="tabular-nums">{savings.currentLbs} lbs</span>
+                <span>{savings.planLabel || 'With No Food In Bin'}</span>
+                <span className="tabular-nums">{withPct}%</span>
               </div>
               <div className="h-2.5 rounded-full bg-forest-50">
                 <div className="h-full rounded-full bg-forest-600 transition-all duration-500" style={{ width: `${withPct}%` }} />
@@ -532,17 +764,17 @@ export default function App() {
 
           <div className="grid grid-cols-2 gap-2.5 mt-4">
             <div className="tile flex items-center gap-2.5">
-              <Wind className="w-5 h-5 text-forest-600 shrink-0" />
+              <Soup className="w-5 h-5 text-saffron-600 shrink-0" />
               <div className="leading-tight">
-                <div className="font-bold text-[15px] tabular-nums">{savings.co2Lbs} lbs</div>
-                <div className="text-[11px] text-ink-500">CO₂e avoided</div>
+                <div className="font-bold text-[15px] tabular-nums">{savings.peopleFedDays} {savings.peopleFedDays === 1 ? 'person' : 'people'}</div>
+                <div className="text-[11px] text-ink-500">fed for a full day</div>
               </div>
             </div>
             <div className="tile flex items-center gap-2.5">
-              <Droplets className="w-5 h-5 text-sky-600 shrink-0" />
+              <HeartHandshake className="w-5 h-5 text-forest-600 shrink-0" />
               <div className="leading-tight">
-                <div className="font-bold text-[15px] tabular-nums">{savings.waterGal.toLocaleString()} gal</div>
-                <div className="text-[11px] text-ink-500">water saved</div>
+                <div className="font-bold text-[15px] tabular-nums">${savings.reliefValue}</div>
+                <div className="text-[11px] text-ink-500">est. hunger relief</div>
               </div>
             </div>
           </div>
@@ -551,9 +783,8 @@ export default function App() {
             <button onClick={pledgeSavings} className="btn-primary">
               <HeartHandshake className="w-4 h-4" /> Pledge & log
             </button>
-            <button onClick={copyInstaCaption} className="btn-soft">
-              {copiedCaption ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              {copiedCaption ? 'Copied!' : 'Share'}
+            <button onClick={() => setShowShareModal(true)} className="btn-soft">
+              <Share2 className="w-4 h-4" /> Share / Export
             </button>
           </div>
         </section>
@@ -562,7 +793,27 @@ export default function App() {
         {activeTab === 'groceries' && (
           <div className="space-y-4 animate-rise">
             <section className="card space-y-5">
-              <SectionTitle icon={Refrigerator} step="1" title="Your household" hint="What does your week really look like?" />
+              <SectionTitle
+                icon={Refrigerator}
+                step="1"
+                title="Your household"
+                hint="What does your week really look like?"
+                right={
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHousehold({ adults: 1, kids: 0 });
+                      setTripDays(7);
+                      setMealsEatingOut(0);
+                      setPantryItems('');
+                      showToast('Household reset');
+                    }}
+                    className="btn-ghost btn-sm shrink-0"
+                  >
+                    Reset
+                  </button>
+                }
+              />
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="tile flex flex-col items-center gap-2 py-3.5">
@@ -591,7 +842,14 @@ export default function App() {
               </div>
 
               <div>
-                <label className="label" htmlFor="pantry">Already in your fridge or pantry</label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="label mb-0" htmlFor="pantry">Already in your fridge or pantry</label>
+                  {pantryItems.trim() && (
+                    <button type="button" onClick={() => setPantryItems('')} className="text-xs font-semibold text-ink-500 hover:text-ink-900">
+                      Clear all
+                    </button>
+                  )}
+                </div>
                 <input
                   id="pantry"
                   type="text"
@@ -605,7 +863,7 @@ export default function App() {
                   {PANTRY_QUICK_CHIPS.map((chip) => {
                     const on = pantryParts.includes(chip.toLowerCase());
                     return (
-                      <button key={chip} onClick={() => appendPantryChip(chip)} className={`chip snap-start ${on ? 'chip-on' : 'chip-off'}`}>
+                      <button type="button" key={chip} onClick={() => togglePantryChip(chip)} className={`chip snap-start ${on ? 'chip-on' : 'chip-off'}`}>
                         {on ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />} {chip}
                       </button>
                     );
@@ -622,10 +880,12 @@ export default function App() {
                 hint="Tick items as you shop. Tap a risk tag for tips."
                 right={
                   <button
+                    type="button"
                     onClick={() => {
-                      setGroceryCart(SAMPLE_GROCERY_CART);
-                      setInitialGroceryBaselineLbs(SAMPLE_GROCERY_CART.reduce((sum, i) => sum + (i.unit === 'lbs' ? i.quantity : i.quantity * 0.8), 0));
+                      setGroceryCart([]);
+                      setInitialGroceryBaselineLbs(0);
                       setGroceryAudit(null);
+                      showToast('Planned cart cleared');
                     }}
                     className="btn-ghost btn-sm shrink-0"
                   >
@@ -774,7 +1034,25 @@ export default function App() {
         {(activeTab === 'customizer' || activeTab === 'suggest') && (
           <div className="space-y-4 animate-rise">
             <section className="card space-y-4">
-              <SectionTitle icon={Utensils} step="1" title="The event" hint="What are you hosting, and what are you serving?" />
+              <SectionTitle
+                icon={Utensils}
+                step="1"
+                title="The event"
+                hint="What are you hosting, and what are you serving?"
+                right={
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEventType('Host a Party');
+                      setCuisine('');
+                      showToast('Event reset');
+                    }}
+                    className="btn-ghost btn-sm shrink-0"
+                  >
+                    Reset
+                  </button>
+                }
+              />
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
                   <label className="label" htmlFor="event">Event mode</label>
@@ -792,27 +1070,57 @@ export default function App() {
                   <button key={chip} onClick={() => setCuisine(chip)} className={`chip snap-start ${cuisine === chip ? 'chip-on' : 'chip-off'}`}>{chip}</button>
                 ))}
               </div>
+              <div className="pt-2 border-t border-ink-200/70 space-y-2">
+                <label className="label mb-0" htmlFor="location">Find nearby restaurants / caterers</label>
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    id="location"
+                    type="text"
+                    value={locationQuery}
+                    onChange={(e) => setLocationQuery(e.target.value)}
+                    placeholder="City, ZIP, or tap Use my location"
+                    className="field flex-1 min-w-[180px]"
+                  />
+                  <button type="button" onClick={detectLocation} disabled={locating} className="btn-ghost btn-sm shrink-0">
+                    <MapPin className="w-4 h-4" /> {locating ? 'Locating…' : 'Use my location'}
+                  </button>
+                  <button type="button" onClick={openNearbyRestaurants} className="btn-soft btn-sm shrink-0">
+                    Find restaurants <ExternalLink className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
             </section>
 
             <section className="card space-y-5">
-              <SectionTitle icon={Users} step="2" title="Your guests" hint="General headcount plus guests you know well." />
+              <SectionTitle
+                icon={Users}
+                step="2"
+                title="Your guests"
+                hint="General headcount plus guests you know well."
+                right={
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGeneralGuests({ men: 0, women: 0, kids: 0 });
+                      setKnownGuests([]);
+                      setNewGuestName('');
+                      setNewGuestTags([]);
+                      setNewGuestNote('');
+                      showToast('Guests cleared');
+                    }}
+                    className="btn-ghost btn-sm shrink-0"
+                  >
+                    Reset
+                  </button>
+                }
+              />
 
-              <div className="grid grid-cols-3 gap-2.5">
-                <div className="rounded-2xl bg-forest-50 border border-forest-100 p-3 text-center">
-                  <div className="text-[11px] font-semibold text-forest-700">Overall</div>
-                  <div className="font-display font-bold text-xl text-forest-900 tabular-nums">{portionSummary.overallPE}</div>
-                  <div className="text-[11px] text-ink-500">{portionSummary.totalHeadcount} guests</div>
+              <div className="rounded-2xl bg-forest-50 border border-forest-100 p-3.5 flex items-center justify-between">
+                <div>
+                  <div className="text-xs font-semibold text-forest-700">Overall portion equivalents</div>
+                  <div className="text-xs text-ink-500 mt-0.5">{portionSummary.totalHeadcount} total guests</div>
                 </div>
-                <div className="rounded-2xl bg-saffron-50 border border-saffron-100 p-3 text-center">
-                  <div className="text-[11px] font-semibold text-saffron-700">Desserts</div>
-                  <div className="font-display font-bold text-xl text-saffron-700 tabular-nums">{portionSummary.dessertPE}</div>
-                  <div className="text-[11px] text-ink-500">PE</div>
-                </div>
-                <div className="rounded-2xl bg-tomato-50 border border-tomato-100 p-3 text-center">
-                  <div className="text-[11px] font-semibold text-tomato-700">Non-veg</div>
-                  <div className="font-display font-bold text-xl text-tomato-700 tabular-nums">{portionSummary.nonVegPE}</div>
-                  <div className="text-[11px] text-ink-500">PE</div>
-                </div>
+                <div className="font-display font-bold text-2xl text-forest-900 tabular-nums">{portionSummary.overallPE} PE</div>
               </div>
 
               <div className="rounded-2xl bg-cream-100/70 border border-ink-200/60 divide-y divide-ink-200/70">
@@ -902,10 +1210,40 @@ export default function App() {
         {/* ═════════ TAB: PARTY MENU ═════════ */}
         {activeTab === 'customizer' && (
           <section className="card space-y-4 animate-rise">
-            <SectionTitle icon={Sliders} step="3" title="Menu & live sliders" hint="Slide quantities. Everything above updates instantly." />
+            <SectionTitle
+              icon={Sliders}
+              step="3"
+              title="Menu & live sliders"
+              hint="Slide quantities. Everything above updates instantly."
+              right={
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuItems([]);
+                    setAuditResult(null);
+                    setAiApplied(false);
+                    setAiAdjustedMap({});
+                    setInitialMenuBaselineLbs(null);
+                    showToast('Menu cleared');
+                  }}
+                  className="btn-ghost btn-sm shrink-0"
+                >
+                  Reset
+                </button>
+              }
+            />
             <div className="scroll-x sm:flex-wrap sm:overflow-visible">
-              <button onClick={() => setMenuItems(SAMPLE_MENUS['South Indian'])} className="chip chip-off snap-start">Load South Indian sample</button>
-              <button onClick={() => setMenuItems(SAMPLE_MENUS['American BBQ'])} className="chip chip-off snap-start">Load BBQ sample</button>
+              <button
+                type="button"
+                onClick={runAISuggest}
+                disabled={loading}
+                className="chip chip-on snap-start disabled:opacity-50"
+              >
+                <Sparkles className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                {loading ? 'Generating…' : 'Generate AI menu'}
+              </button>
+              <button type="button" onClick={() => setMenuItems(SAMPLE_MENUS['South Indian'])} className="chip chip-off snap-start">Load South Indian sample</button>
+              <button type="button" onClick={() => setMenuItems(SAMPLE_MENUS['American BBQ'])} className="chip chip-off snap-start">Load BBQ sample</button>
             </div>
 
             {menuItems.length === 0 && (
@@ -922,15 +1260,27 @@ export default function App() {
                 const trayMode = isTrayUnit(item.unit);
                 const sliderMin = item.unit === 'pieces' ? 1 : 0.5;
                 const sliderStep = item.unit === 'pieces' ? 1 : 0.5;
-                const sliderMax = trayMode ? Math.max(10, item.quantity * 2) : item.unit === 'pieces' ? Math.max(60, item.quantity * 2) : Math.max(40, item.quantity * 2);
-                const pct = Math.max(0, Math.min(100, ((item.quantity - sliderMin) / (sliderMax - sliderMin)) * 100));
+                const baseMax = trayMode ? 12 : item.unit === 'pieces' ? 120 : 50;
+                const sliderMax = Math.max(baseMax, Math.ceil(item.quantity));
+                const pct = Math.max(0, Math.min(100, ((item.quantity - sliderMin) / Math.max(1, sliderMax - sliderMin)) * 100));
+                const aiChange = aiAdjustedMap[item.id];
 
                 return (
-                  <li key={item.id} className="rounded-2xl border border-ink-200 p-3.5 space-y-2.5 bg-white">
+                  <li key={item.id} className={`rounded-2xl border p-3.5 space-y-2.5 transition ${aiChange ? 'border-forest-500 bg-forest-50/40' : 'border-ink-200 bg-white'}`}>
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="font-semibold text-[15px] leading-snug">{item.name}</div>
-                        <div className="text-xs text-ink-500 mt-0.5">{item.category}</div>
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <FoodThumb name={item.name} category={item.category} />
+                        <div className="min-w-0">
+                          <div className="font-semibold text-[15px] leading-snug flex flex-wrap items-center gap-2">
+                            <span>{item.name}</span>
+                            {aiChange && (
+                              <span className="text-[11px] font-bold bg-forest-100 text-forest-800 px-2 py-0.5 rounded-full">
+                                AI updated: {aiChange.from} → {aiChange.to} {aiChange.unit}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-ink-500 mt-0.5">{item.category}</div>
+                        </div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0 -mr-1">
                         <RiskBadge risk={item.wasteRisk} onClick={openRisk} />
@@ -1000,8 +1350,9 @@ export default function App() {
                   onChange={setResultTab}
                   options={[{ id: 'audit', label: 'AI quantities' }, { id: 'organize', label: 'Organize & serve' }, { id: 'leftovers', label: 'If food is left' }]}
                 />
-                <button onClick={applyAllAIQuantities} className="btn-accent w-full">
-                  <CheckCircle2 className="w-5 h-5" /> Apply all AI quantities to sliders
+                <button onClick={applyAllAIQuantities} className={`w-full ${aiApplied ? 'btn-primary' : 'btn-accent'}`}>
+                  <CheckCircle2 className="w-5 h-5" />
+                  {aiApplied ? 'Applied AI quantities to sliders' : 'Apply all AI quantities to sliders'}
                 </button>
 
                 {resultTab === 'audit' && (
@@ -1013,16 +1364,26 @@ export default function App() {
                       </Callout>
                     )}
                     <ul className="space-y-2.5">
-                      {auditResult.auditedItems?.map((a, i) => (
-                        <li key={i} className="rounded-2xl border border-ink-200 p-3.5 flex justify-between items-start gap-3">
-                          <div className="min-w-0">
-                            <div className="font-semibold text-[15px] leading-snug">{a.name}</div>
-                            <div className="text-forest-700 font-bold text-sm">→ {a.recommendedQty}</div>
-                            <p className="text-[13px] text-ink-700 mt-1 leading-relaxed">{a.reason}</p>
-                          </div>
-                          <RiskBadge risk={a.wasteRisk} onClick={openRisk} />
-                        </li>
-                      ))}
+                      {auditResult.auditedItems?.map((a, i) => {
+                        const matched = menuItems.find((m) => m.id === a.id || m.name.toLowerCase() === a.name.toLowerCase());
+                        const unit = matched?.unit || '';
+                        const currentQty = matched?.quantity;
+                        const changed = currentQty != null && currentQty !== a.recommendedQty;
+                        return (
+                          <li key={i} className="rounded-2xl border border-ink-200 p-3.5 flex justify-between items-start gap-3">
+                            <div className="min-w-0">
+                              <div className="font-semibold text-[15px] leading-snug">{a.name}</div>
+                              <div className="text-forest-700 font-bold text-sm flex items-center gap-1.5 flex-wrap">
+                                {changed && <span className="line-through text-ink-400 font-medium">{currentQty} {unit}</span>}
+                                <span>→ {a.recommendedQty} {unit}</span>
+                                {!changed && aiApplied && <span className="text-[11px] bg-forest-100 text-forest-800 px-2 py-0.5 rounded-full font-semibold">Applied</span>}
+                              </div>
+                              <p className="text-[13px] text-ink-700 mt-1 leading-relaxed">{a.reason}</p>
+                            </div>
+                            <RiskBadge risk={a.wasteRisk} onClick={openRisk} />
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                 )}
@@ -1076,7 +1437,16 @@ export default function App() {
         {activeTab === 'impact' && (
           <div className="space-y-4 animate-rise">
             <section className="card">
-              <SectionTitle icon={Leaf} title="Your lifetime impact" hint="Everything you've pledged so far, saved on this device." />
+              <SectionTitle
+                icon={Leaf}
+                title="Your lifetime impact"
+                hint="Everything you've pledged so far, saved on this device."
+                right={
+                  <button type="button" onClick={resetAllCache} className="btn-ghost btn-sm shrink-0">
+                    <RefreshCw className="w-3.5 h-3.5" /> Reset cache
+                  </button>
+                }
+              />
               <div className="grid grid-cols-2 gap-2.5 mt-4">
                 <div className="rounded-2xl bg-forest-50 border border-forest-100 p-4">
                   <div className="font-display font-bold text-3xl text-forest-800 tabular-nums">{pledgedStats.foodLbs}</div>
@@ -1093,7 +1463,7 @@ export default function App() {
               <div className="absolute -right-8 -bottom-8 w-36 h-36 rounded-full bg-saffron-500/20" aria-hidden />
               <h2 className="font-display font-bold text-2xl leading-tight relative">Join the @platesofpromisehosa movement</h2>
               <p className="text-[15px] text-forest-100 mt-2 max-w-xl leading-relaxed relative">
-                Households generate roughly one-third of all U.S. surplus food. Every pound rescued saves about 3.8 lbs of CO₂e and 108 gallons of water.
+                Households generate roughly one-third of all U.S. surplus food. Every 1.2 lbs not wasted equals a full meal—and every 3.6 lbs can feed a person facing hunger for an entire day.
               </p>
               <a href="https://instagram.com/platesofpromisehosa" target="_blank" rel="noreferrer" className="btn bg-cream-50 text-forest-900 hover:bg-white mt-4 relative w-full sm:w-auto">
                 Follow @platesofpromisehosa <ExternalLink className="w-4 h-4" />
@@ -1154,6 +1524,25 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* ───────── Share & Export sheet ───────── */}
+      <Sheet open={showShareModal} onClose={closeShare} title="Share or export your plan">
+        <div className="space-y-2.5">
+          <button onClick={shareViaWhatsApp} className="btn-primary w-full justify-start !px-4">
+            <MessageCircle className="w-5 h-5" /> Share on WhatsApp
+          </button>
+          <button onClick={shareNative} className="btn-soft w-full justify-start !px-4">
+            <Share2 className="w-5 h-5" /> Share to any app
+          </button>
+          <button onClick={copyShareSummary} className="btn-soft w-full justify-start !px-4">
+            {copiedCaption ? <Check className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
+            {copiedCaption ? 'Copied to clipboard!' : 'Copy formatted text'}
+          </button>
+          <button onClick={exportPlanPDF} className="btn-soft w-full justify-start !px-4">
+            <FileText className="w-5 h-5" /> Save / Print as PDF
+          </button>
+        </div>
+      </Sheet>
 
       {/* ───────── Risk guide sheet ───────── */}
       <Sheet open={showRiskModal} onClose={closeRisk} title="Waste risk & freshness guide">
